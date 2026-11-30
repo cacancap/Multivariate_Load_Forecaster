@@ -1,6 +1,6 @@
 # Từ điển cột: dữ liệu Tetouan sau làm sạch
 
-**Bàn giao từ:** A · **Cho:** B (tạo đặc trưng), D (kiểm tra nhãn) · **Tạo lại:** `python -m load_forecaster.tetouan_data all`
+**Bàn giao cho:** phần B (tạo đặc trưng), D (kiểm tra nhãn) · **Tạo lại:** `python -m load_forecaster.tetouan_data all`
 
 Quy ước chung:
 - Thời gian là **đồng hồ gốc của tệp**, không có múi giờ, không chuyển UTC.
@@ -45,7 +45,7 @@ Mỗi hàng là một giờ tròn HH:00, từ 01/01/2017 00:00 đến 30/12/2017
 | `zone{1,2,3}_event` | `True` nếu giờ đó nằm trong sự kiện đã biết **của chính vùng đó** |
 | `weather_ok` | `True` nếu đủ cả 5 cột thời tiết tại mốc HH:00 |
 
-## 3. Lưu ý cho B khi tạo đặc trưng
+## 3. Lưu ý cho phần B khi tạo đặc trưng
 
 - Khi tra trễ 1h/24h/168h, dùng **đúng mốc thời gian** (ví dụ `obs.zone1_load.reindex(t - 24h)`), không dịch theo số hàng. Bảng đã đủ lưới nên hai cách hiện cho cùng kết quả, nhưng tra theo thời gian vẫn đúng khi sau này có mốc bị thiếu.
 - Đặc trưng trễ của các giờ phát hành có cửa sổ lịch sử chạm vào khoảng 20/04 12:10 – 21/04 17:00 sẽ bị lệch, vì phụ tải lúc đó đã chuyển giữa Zone 1 và Zone 2.

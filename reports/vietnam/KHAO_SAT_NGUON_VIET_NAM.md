@@ -1,6 +1,6 @@
 # Khảo sát nguồn dữ liệu phụ tải và thời tiết tại Việt Nam
 
-**Người thực hiện:** A · Dữ liệu và khai phá · **Ngày khảo sát:** 25/11/2026
+Dữ liệu và khai phá · **Ngày khảo sát:** 25/11/2026
 **Cho:** cả nhóm và người chấm (đầu ra độc lập của A theo [kế hoạch](../../docs/KE_HOACH_NHOM_5_NGUOI.md)) · **Tái lập phần ghép thử:** `python scripts/vn_survey_check.py` → [ghep_thu.json](ghep_thu.json)
 
 ## Kết luận ngắn

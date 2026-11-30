@@ -1,6 +1,6 @@
 # Kiểm toán dữ liệu Tetouan (UCI 849)
 
-**Người thực hiện:** Vũ Đình Đồng · Dữ liệu và khai phá · **Ngày:** 25/11/2026
+Dữ liệu và khai phá · **Ngày:** 25/11/2026
 **Tái lập:** `python -m load_forecaster.tetouan_data audit` → [`audit.json`](audit.json)
 
 Kết luận ngắn: tệp gốc **đầy đủ và sạch về mặt cấu trúc**: không thiếu, không trùng mốc, không có ô trống. Tuy vậy dữ liệu có **bốn hiện tượng bất thường về nội dung**  trước khi tạo đặc trưng và chấm điểm (mục 4). Chưa sửa giá trị nào.

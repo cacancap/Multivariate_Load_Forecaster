@@ -1,6 +1,6 @@
 # Phần A · Dữ liệu và khai phá
 
-**Thực hiện:** Vũ Đình Đồng (thành viên A)
+**Thực hiện:** Vũ Đình Đồng
 
 Phần này mô tả cách nhóm thu thập, kiểm toán và làm sạch dữ liệu Tetouan, các quy luật phụ tải rút ra từ khai phá dữ liệu, và kết quả khảo sát nguồn dữ liệu tại Việt Nam. Đầu ra của phần này là đầu vào cho bước tạo đặc trưng (B) và kiểm định (D).
 

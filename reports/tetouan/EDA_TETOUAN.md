@@ -1,6 +1,6 @@
 # Khai phá dữ liệu Tetouan: quy luật phụ tải trên phần phát triển
 
-**Người thực hiện:** A · Dữ liệu và khai phá · **Cho:** B (chọn đặc trưng), D (thiết kế phép chấm), cả nhóm khi bảo vệ
+**Dữ liệu và khai phá** để thực hiện phần B (chọn đặc trưng), D (thiết kế phép chấm), cả nhóm khi bảo vệ
 **Tái lập:** `python scripts/tetouan_eda.py [--dev-end "<giờ test đầu tiên do D chốt>"]` → 4 hình `eda_*.png` và [eda_summary.json](eda_summary.json)
 
 **Phạm vi:** chỉ phần phát triển, từ **01/01/2017 00:00 đến 19/10/2017 03:00** (6.988 giờ tròn, 80% đầu lưới giờ theo kế hoạch). Phần kiểm thử không được dùng cho các hình và quy luật (ngoại lệ duy nhất là kiểm toán đồng hồ ở mục 5). ⚠️ *Mốc này tạm theo quy tắc 80%. Khi D chốt mốc cắt chính thức, chạy lại với `--dev-end` và cập nhật các số liệu bên dưới.*

@@ -75,7 +75,7 @@ Tệp liên quan: `data/tetouan/observations.parquet` (tạo bằng `python -m l
 
 ### B2. Cột `wind_speed`
 - **Câu hỏi:** B có bỏ `wind_speed` khỏi danh sách thời tiết chính không? Cột này gần như chỉ nằm trên hai bậc hẹp (khoảng 0,08 và khoảng 4,9), nhiều khả năng do cảm biến (mục 4 của `TU_DIEN_COT.md`).
-- **A đề xuất:** bỏ.
+- **Hiện tại đề xuất:** bỏ.
 - **Nếu B vẫn dùng:** A ghi rõ hạn chế này trong mục A.4 của báo cáo.
 - [ ] Bỏ
 - [ ] Vẫn dùng
@@ -101,11 +101,7 @@ Tệp liên quan: `data/tetouan/observations.parquet` (tạo bằng `python -m l
 
 ---
 
-## Tin nhắn ngắn gửi nhóm
-
-> A đã đẩy phần dữ liệu Tetouan lên nhánh `feat/memberA`. Nhờ D điền các câu D1–D6 và B điền các câu B1–B4 trong `reports/tetouan/TRAO_DOI_VOI_B_D.md`. Mỗi câu đã có phương án A đang dùng; nếu đồng ý thì chỉ cần đánh dấu. Hai câu bắt buộc: **D3** (tra ngược một giờ đích) và **B1** (đọc bảng, tra một hàng).
-
-## Việc A làm sau khi có trả lời
+## Phần A cần chỉnh sửa gì sau khi có trả lời
 
 | Câu | Nếu trả lời khác phương án của A | Thời gian |
 |---|---|---|

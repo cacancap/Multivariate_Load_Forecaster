@@ -1,6 +1,6 @@
 # Quy tắc làm sạch 
 
-**Bàn giao từ:** A · **Cho:** D (chia tập, chấm điểm), B · **Mã:** `clean_observations()` trong [tetouan_data.py](../../src/load_forecaster/tetouan_data.py) · **Nhật ký:** [cleaning_log.json](cleaning_log.json)
+ Bàn giao dữ liệu để thực hiện phần D (chia tập, chấm điểm), B · **Mã:** `clean_observations()` trong [tetouan_data.py](../../src/load_forecaster/tetouan_data.py) · **Nhật ký:** [cleaning_log.json](cleaning_log.json)
 
 Nguyên tắc: **không sửa dữ liệu gốc, không nội suy nhãn.** Mỗi giá trị bị bỏ đều có lý do ghi lại và có thể tra về dòng gốc.
 
@@ -19,7 +19,7 @@ Nguyên tắc: **không sửa dữ liệu gốc, không nội suy nhãn.** Mỗi
 
 Bộ dữ liệu này sạch về mặt cấu trúc, nên R1–R6 hiện không áp dụng lần nào. Các quy tắc vẫn được cài đặt và kiểm thử bằng dữ liệu giả có lỗi cố ý ([tests/test_tetouan_data.py](../../tests/test_tetouan_data.py)). Nhờ vậy pipeline không âm thầm sai nếu tệp nguồn thay đổi.
 
-## 2. Bàn giao cho D
+## 2. Bàn giao kết quả dữ liệu cho phần D
 
 **Danh sách giờ hợp lệ:** [valid_hours.csv](valid_hours.csv) gồm 8.736 giờ (01/01 00:00 → 30/12 23:00). Hiện cả 8.736 giờ đều có nhãn hợp lệ ở cả ba vùng.
 
