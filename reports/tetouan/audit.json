@@ -1,0 +1,239 @@
+{
+  "source_url": "https://archive.ics.uci.edu/static/public/849/power%2Bconsumption%2Bof%2Btetouan%2Bcity.zip",
+  "doi": "10.24432/C5B034",
+  "license": "CC BY 4.0",
+  "csv_member": "Tetuan City power consumption.csv",
+  "archive_sha256": "3c4bf684161180937043a9fb65701a83d44b740b0d42f0492b6e7aec57ddbbfe",
+  "csv_sha256": "ca8b2f30cf07dd872cb7f2aa45dac110ee38dbe5fc5910a6ff4bcc530dae3a40",
+  "time_format": "%m/%d/%Y %H:%M",
+  "rows": 52416,
+  "raw_columns": [
+    "DateTime",
+    "Temperature",
+    "Humidity",
+    "Wind Speed",
+    "general diffuse flows",
+    "diffuse flows",
+    "Zone 1 Power Consumption",
+    "Zone 2  Power Consumption",
+    "Zone 3  Power Consumption"
+  ],
+  "unparseable_timestamps": 0,
+  "unique_timestamps": 52416,
+  "duplicate_timestamps": 0,
+  "is_sorted": true,
+  "start": "2017-01-01 00:00:00",
+  "end": "2017-12-30 23:50:00",
+  "days_covered": 364,
+  "interval_counts_minutes": {
+    "10.0": 52415
+  },
+  "expected_10min_slots": 52416,
+  "missing_10min_timestamps": 0,
+  "off_grid_rows": 0,
+  "hourly_grid_size": 8736,
+  "missing_hourly_timestamps": 0,
+  "value_stats": {
+    "zone1_load": {
+      "min": 13895.6962,
+      "q1": 26310.6686925,
+      "median": 32265.92034,
+      "q3": 37309.018185,
+      "max": 52204.39512,
+      "mean": 32344.970563585928,
+      "missing_or_non_numeric": 0,
+      "non_finite": 0,
+      "negative": 0,
+      "zero": 0,
+      "outside_plausible_range": 0,
+      "plausible_range": [
+        0,
+        null
+      ],
+      "iqr_outliers_3x": 0,
+      "longest_flat_run_10min": 3,
+      "flat_runs_at_least_1h": 0
+    },
+    "zone2_load": {
+      "min": 8560.081466,
+      "q1": 16980.7660325,
+      "median": 20823.168404999997,
+      "q3": 24713.71752,
+      "max": 37408.86076,
+      "mean": 21042.509082321638,
+      "missing_or_non_numeric": 0,
+      "non_finite": 0,
+      "negative": 0,
+      "zero": 0,
+      "outside_plausible_range": 0,
+      "plausible_range": [
+        0,
+        null
+      ],
+      "iqr_outliers_3x": 0,
+      "longest_flat_run_10min": 3,
+      "flat_runs_at_least_1h": 0
+    },
+    "zone3_load": {
+      "min": 5935.17407,
+      "q1": 13129.32663,
+      "median": 16415.11747,
+      "q3": 21624.10042,
+      "max": 47598.32636,
+      "mean": 17835.4062183767,
+      "missing_or_non_numeric": 0,
+      "non_finite": 0,
+      "negative": 0,
+      "zero": 0,
+      "outside_plausible_range": 0,
+      "plausible_range": [
+        0,
+        null
+      ],
+      "iqr_outliers_3x": 18,
+      "longest_flat_run_10min": 3,
+      "flat_runs_at_least_1h": 0
+    },
+    "temperature": {
+      "min": 3.247,
+      "q1": 14.41,
+      "median": 18.78,
+      "q3": 22.89,
+      "max": 40.01,
+      "mean": 18.81002396214896,
+      "missing_or_non_numeric": 0,
+      "non_finite": 0,
+      "negative": 0,
+      "zero": 0,
+      "outside_plausible_range": 0,
+      "plausible_range": [
+        -10,
+        50
+      ],
+      "iqr_outliers_3x": 0,
+      "longest_flat_run_10min": 4,
+      "flat_runs_at_least_1h": 0
+    },
+    "humidity": {
+      "min": 11.34,
+      "q1": 58.31,
+      "median": 69.86,
+      "q3": 81.4,
+      "max": 94.8,
+      "mean": 68.25951846764346,
+      "missing_or_non_numeric": 0,
+      "non_finite": 0,
+      "negative": 0,
+      "zero": 0,
+      "outside_plausible_range": 0,
+      "plausible_range": [
+        0,
+        100
+      ],
+      "iqr_outliers_3x": 0,
+      "longest_flat_run_10min": 9,
+      "flat_runs_at_least_1h": 13
+    },
+    "wind_speed": {
+      "min": 0.05,
+      "q1": 0.078,
+      "median": 0.086,
+      "q3": 4.915,
+      "max": 6.483,
+      "mean": 1.959488858363858,
+      "missing_or_non_numeric": 0,
+      "non_finite": 0,
+      "negative": 0,
+      "zero": 0,
+      "outside_plausible_range": 0,
+      "plausible_range": [
+        0,
+        50
+      ],
+      "iqr_outliers_3x": 0,
+      "longest_flat_run_10min": 7,
+      "flat_runs_at_least_1h": 6
+    },
+    "general_diffuse": {
+      "min": 0.004,
+      "q1": 0.062,
+      "median": 5.0355,
+      "q3": 319.6,
+      "max": 1163.0,
+      "mean": 182.69661376297316,
+      "missing_or_non_numeric": 0,
+      "non_finite": 0,
+      "negative": 0,
+      "zero": 0,
+      "outside_plausible_range": 0,
+      "plausible_range": [
+        0,
+        1500
+      ],
+      "iqr_outliers_3x": 0,
+      "longest_flat_run_10min": 5,
+      "flat_runs_at_least_1h": 0
+    },
+    "diffuse": {
+      "min": 0.011,
+      "q1": 0.122,
+      "median": 4.4559999999999995,
+      "q3": 101.0,
+      "max": 936.0,
+      "mean": 75.02802192078755,
+      "missing_or_non_numeric": 0,
+      "non_finite": 0,
+      "negative": 0,
+      "zero": 0,
+      "outside_plausible_range": 0,
+      "plausible_range": [
+        0,
+        1500
+      ],
+      "iqr_outliers_3x": 1690,
+      "longest_flat_run_10min": 5,
+      "flat_runs_at_least_1h": 0
+    }
+  },
+  "largest_abs_10min_load_changes": {
+    "zone1_load": {
+      "2017-04-20 12:10:00": 19344.672,
+      "2017-08-30 02:00:00": 10445.993,
+      "2017-01-14 23:10:00": 9211.139,
+      "2017-04-20 12:30:00": 9201.119,
+      "2017-05-31 11:30:00": 6710.557
+    },
+    "zone2_load": {
+      "2017-12-11 11:00:00": 7813.44,
+      "2017-01-15 12:30:00": 4752.584,
+      "2017-12-11 11:10:00": 4536.361,
+      "2017-04-20 12:50:00": 4490.835,
+      "2017-07-04 10:10:00": 3839.24
+    },
+    "zone3_load": {
+      "2017-07-24 19:40:00": 7133.724,
+      "2017-08-09 20:40:00": 5621.567,
+      "2017-09-28 05:50:00": 4836.282,
+      "2017-09-28 05:30:00": 4683.309,
+      "2017-11-08 18:10:00": 4372.048
+    }
+  },
+  "zone_correlation": {
+    "zone1_load~zone2_load": 0.8345,
+    "zone1_load~zone3_load": 0.7507,
+    "zone2_load~zone3_load": 0.5709
+  },
+  "known": {
+    "frequency": "10 phút (UCI: DateTime 'Each ten minutes')",
+    "location": "3 lưới phân phối (Zone 1-3) của thành phố Tetouan, bắc Maroc",
+    "uci_units_field": "UCI để trống cột Units cho cả 9 biến; UCI ghi không có giá trị thiếu",
+    "citation": "Salam & El Hibaoui (2018), IRSEC; dataset donated 13/08/2023"
+  },
+  "open_assumptions": [
+    "UCI không nêu đơn vị cho biến nào: giữ đơn vị nguồn cho cả tải và thời tiết.",
+    "Nhiệt độ (3,2-40,0) và độ ẩm (11-95) có miền giá trị phù hợp °C và %, nhưng đây chỉ là suy luận.",
+    "Múi giờ và DST chưa xác nhận: dùng đồng hồ gốc của tệp, không chuyển UTC.",
+    "Chưa rõ giá trị 10 phút là tức thời hay trung bình khoảng đo.",
+    "Thời điểm công bố số đo chưa tái dựng: giả định tải tại T có sẵn, thời tiết trễ 1 giờ."
+  ]
+}

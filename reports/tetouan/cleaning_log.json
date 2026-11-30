@@ -1,0 +1,74 @@
+{
+  "rules_applied": {
+    "R1_unparseable_time_rows_dropped": 0,
+    "R2_off_grid_rows_dropped": 0,
+    "R3_duplicate_rows_removed": 0,
+    "R3_conflicting_duplicate_timestamps": 0,
+    "R4_empty_or_non_numeric_cells": 0,
+    "R5_implausible_cells": {
+      "zone1_load": 0,
+      "zone2_load": 0,
+      "zone3_load": 0,
+      "temperature": 0,
+      "humidity": 0,
+      "wind_speed": 0,
+      "general_diffuse": 0,
+      "diffuse": 0
+    },
+    "R6_missing_slots_added_as_nan": 0,
+    "R7_event_flagged_rows": 173
+  },
+  "known_events": [
+    {
+      "event_id": "zone12_transfer_20170420",
+      "start": "2017-04-20 12:10",
+      "end": "2017-04-21 17:00",
+      "zones": [
+        "zone1_load",
+        "zone2_load"
+      ],
+      "reason": "Chuyển tải giữa Zone 1 và Zone 2: tỉ trọng Z1/(Z1+Z2) lệch khỏi dải P95 (0,041) của tháng 4"
+    }
+  ],
+  "observations": {
+    "rows": 52416,
+    "start": "2017-01-01 00:00:00",
+    "end": "2017-12-30 23:50:00",
+    "columns": [
+      "source_line",
+      "zone1_load",
+      "zone2_load",
+      "zone3_load",
+      "temperature",
+      "humidity",
+      "wind_speed",
+      "general_diffuse",
+      "diffuse",
+      "event_id"
+    ]
+  },
+  "hourly_grid": {
+    "hours": 8736,
+    "label_ok": {
+      "zone1_load": 8736,
+      "zone2_load": 8736,
+      "zone3_load": 8736
+    },
+    "event_hours": {
+      "zone1_load": 28,
+      "zone2_load": 28,
+      "zone3_load": 0
+    },
+    "weather_ok": 8736
+  },
+  "missing_labels": 0,
+  "trace_example": {
+    "observation_time": "2017-03-01 13:00:00",
+    "column": "zone1_load",
+    "source_line": 8576,
+    "raw_csv_line": "3/1/2017 13:00,20.24,57.28,0.085,691.7,39.17,34517.10638,19463.41463,18296.12903",
+    "raw_value": 34517.10638,
+    "clean_value": 34517.10638,
+    "match": true
+  }
+}
