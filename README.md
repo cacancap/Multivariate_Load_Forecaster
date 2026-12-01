@@ -2,13 +2,32 @@
 
 ## Bắt đầu với Tetouan
 
-Mỗi giờ, nhóm dự báo 24 giá trị phụ tải cho 24 giờ tiếp theo. Zone 1 là thực nghiệm chính. Zone 2 và Zone 3 dùng để so sánh.
+Mỗi giờ, nhóm dự báo 24 giá trị phụ tải cho 24 giờ tiếp theo. Zone 1 là thực nghiệm chính. Zone 2 và Zone 3 dùng để so sánh ở Giai đoạn 2.
 
-1. Nhận vai trò A–E, xem lịch ba tuần và sản phẩm cần bàn giao. [Kế hoạch nhóm và phân công](docs/KE_HOACH_NHOM_5_NGUOI.md)
+1. Nhận vai trò A–E, xem lịch ba tuần, phân tách Giai đoạn 1–2 và hướng dẫn làm song song. [Kế hoạch nhóm và phân công](docs/KE_HOACH_NHOM_5_NGUOI.md)
 2. Tải bộ dữ liệu Tetouan và tra ý nghĩa số đo. [Nguồn dữ liệu](docs/NGUON_DU_LIEU.md)
-3. Đối chiếu một ví dụ từ giờ phát hành đến kết quả chấm. [Quy ước bảng và ví dụ bàn giao](docs/HOP_DONG_BAN_GIAO.md)
+3. Xem đặc tả 6 tệp hợp đồng cốt lõi (nguyên tắc 1 chủ sở hữu) và 4 điểm chỉnh trên nhánh `origin/EDA`. [Hợp đồng bàn giao I/O](docs/HOP_DONG_BAN_GIAO.md)
 
-Bắt đầu công việc nhóm từ nhánh `main`. Nhánh `complete-experiment` chứa mã chạy và kết quả Tetouan để tham khảo.
+### Làm việc song song & kiểm tra hợp đồng trên nhánh làm việc
+
+Nhóm dùng bộ dữ liệu mẫu gọn nhẹ tại `data/tetouan_mock/` (7 tệp chuẩn hợp đồng G1–G6) để B, C, D, E viết và chạy thử code độc lập ngay từ đầu mà không phải chờ nhánh phía trước:
+
+```powershell
+# Sinh lại bộ mẫu chuẩn hợp đồng (nếu cần)
+python scripts/generate_mock_contract_data.py
+
+# Kiểm tra hợp đồng theo từng vai trò trước khi tạo Pull Request vào main
+python scripts/check_contracts.py --role A --data-dir data/tetouan_mock
+python scripts/check_contracts.py --role B --data-dir data/tetouan_mock --zone zone1
+python scripts/check_contracts.py --role C --run-dir data/tetouan_mock
+python scripts/check_contracts.py --role D --data-dir data/tetouan_mock --run-dir data/tetouan_mock
+python scripts/check_contracts.py --role E --run-dir data/tetouan_mock
+
+# Hoặc kiểm tra toàn bộ cả 5 vai trò cùng lúc
+python scripts/check_contracts.py --role all --data-dir data/tetouan_mock --run-dir data/tetouan_mock --zone zone1
+```
+
+Nhánh `complete-experiment` là bản dò đường kỹ thuật trước để tham khảo, không phải sản phẩm nộp cuối của nhóm.
 
 ## Pipeline PJME tham khảo trên main
 
