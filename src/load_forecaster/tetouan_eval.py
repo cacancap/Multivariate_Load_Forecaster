@@ -49,12 +49,19 @@ def make_splits(samples):
 def _metrics(truth, pred):
     y = np.asarray(truth, dtype=float)
     error = np.asarray(pred, dtype=float) - y
+    abs_err = np.abs(error)
     nz = y != 0
+    abs_y_sum = float(np.abs(y).sum()) if len(y) else 0.0
     return {
         "n": len(y), "n_mape": int(nz.sum()),
-        "mae": np.abs(error).mean() if len(y) else np.nan,
-        "rmse": np.sqrt(np.square(error).mean()) if len(y) else np.nan,
-        "mape_percent": 100*np.abs(error[nz]/y[nz]).mean() if nz.any() else np.nan,
+        "mae": float(abs_err.mean()) if len(y) else np.nan,
+        "rmse": float(np.sqrt(np.square(error).mean())) if len(y) else np.nan,
+        "mape_percent": float(100 * np.abs(error[nz] / y[nz]).mean()) if nz.any() else np.nan,
+        "wape_percent": float(100 * abs_err.sum() / abs_y_sum) if len(y) and abs_y_sum > 0 else np.nan,
+        "p95_ae": float(np.percentile(abs_err, 95)) if len(y) else np.nan,
+        "p99_ae": float(np.percentile(abs_err, 99)) if len(y) else np.nan,
+        "max_ae": float(abs_err.max()) if len(y) else np.nan,
+        "mbe_signed": float(error.mean()) if len(y) else np.nan,
     }
 
 

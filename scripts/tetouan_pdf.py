@@ -17,7 +17,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, 
 
 ROOT=Path(__file__).resolve().parents[1]
 DIR=ROOT/"reports/tetouan"
-NAMES={"ridge":"Ridge","ridge_no_weather":"Ridge bỏ thời tiết","svr":"SVR RBF","random_forest":"Random Forest","week_prior":"Tuần trước","day_prior":"Ngày trước"}
+NAMES={"ridge":"Ridge","ridge_no_weather":"Ridge bỏ thời tiết","svr":"SVR RBF","random_forest":"Random Forest","huber":"Huber (bền nhiễu)","week_prior":"Tuần trước","day_prior":"Ngày trước"}
 
 def read(name):
     with (DIR/(name+".csv")).open(encoding="utf-8",newline="") as file:
@@ -129,17 +129,46 @@ def main():
     para("Ngưỡng từ train áp dụng cho cả số đo và dự báo. Precision, recall và F1 lần lượt bằng "+", ".join(number(c[x],3) if c[x] else "không xác định" for x in ["precision","recall","f1"])+".")
     peaks=[r for r in read("peak_windows") if r["split"]=="test" and r["model"]==name]
     para(f"Trong {number(len(peaks),0)} cửa sổ đủ 24 giờ, sai số tuyệt đối trung bình của độ lớn đỉnh là {number(mean(float(r['peak_magnitude_abs_error']) for r in peaks))} và thời điểm đỉnh lệch trung bình {number(mean(float(r['peak_timing_abs_hours']) for r in peaks))} giờ. Khi hai giờ cùng đạt cực đại, lấy giờ sớm nhất.")
+    has_robustness=(DIR/"robustness_summary.json").is_file()
+    if has_robustness:
+        page()
+        head("3. Kiểm tra sức chống nhiễu và lỗi đuôi")
+        para("Để khắc phục điểm mù của MAPE trung bình trên dữ liệu tĩnh, nhóm bổ sung các chỉ số đuôi phân phối (WAPE, P95 AE, MBE có dấu, Skill Score) và kiểm thử suy giảm hiệu năng khi đầu vào cảm biến hoặc nhãn huấn luyện bị nhiễu.")
+        clean_ext=read("robustness_clean_extended")
+        stab={r["model"]:r for r in read("robustness_fold_stability")}
+        grid(["Mô hình","WAPE (%)","P95 AE","MBE","Skill vs Ngày trước","Std MAPE 3 fold"],[
+            [NAMES.get(r["model"],r["model"]),number(r["wape_percent"],3),number(r["p95_ae"],1),
+             number(r["mbe_signed"],1),
+             "N/A" if not r["skill_vs_day_prior"] or r["skill_vs_day_prior"]=="nan" else number(r["skill_vs_day_prior"],3),
+             number(stab[r["model"]]["mape_percent_std"],3)] for r in clean_ext],[40,24,24,22,30,28])
+        pic("robustness_degradation.png",166,107)
+        para("Hình 3. Đường cong suy giảm WAPE (%) trung bình ± 1 độ lệch chuẩn (5 seed) dưới bốn kịch bản nhiễu cảm biến lúc suy luận. Nhãn đánh giá y_true luôn được giữ sạch.",9)
+        page()
+        para("Suy giảm tại mức nhiễu cao nhất mỗi kịch bản suy luận",12,True)
+        rob_sum=js("robustness_summary")
+        scen_labels={"gaussian_load":"Gaussian tải","gaussian_weather":"Gaussian thời tiết","spike_load":"Xung ±30% tải","stale_sensor":"Cảm biến trễ"}
+        inf_rows=[]
+        for sk,slabel in scen_labels.items():
+            sdata=rob_sum["inference_scenarios"][sk]
+            lvl=sdata["max_level"]
+            for rec in sorted(sdata["records"], key=lambda x: x["wape_percent"]):
+                inf_rows.append([f"{slabel} ({lvl:g})",NAMES.get(rec["model"],rec["model"]),number(rec["wape_percent"],3),number(rec["delta_wape_pp"],3),number(rec["delta_mae_pct"],1)+"%",number(rec["delta_p95_pct"],1)+"%"])
+        grid(["Kịch bản (mức max)","Mô hình","WAPE (%)","ΔWAPE (đpt)","ΔMAE (%)","ΔP95 (%)"],inf_rows,[42,36,22,24,22,22])
+        pic("robustness_train_contamination.png",166,63)
+        para("Hình 4. Kháng nhiễu ngoại lai ±30% trong tập huấn luyện (h ∈ {1, 6, 12, 24}, 3 seed) trên tập kiểm thử sạch: so sánh các mô hình L2 (Ridge, Random Forest) với SVR (ε-L1) và Huber (loss bền ngoại lai).",9)
     page()
     head("4. Chức năng và sử dụng")
     para("Từ thư mục chứa readme.txt, cài requirements.txt. Lệnh python scripts/tetouan.py smoke chạy thử dữ liệu thật, một Ridge và đối chứng. Lệnh full huấn luyện, chấm và kiểm tra nạp lại. Lệnh demo nạp mô hình đã lưu, xuất forecast.csv và hình 24 giờ. Có thể dùng --origin để chọn giờ khác trong tập kiểm thử.")
     para("Mỗi lần chạy có thư mục riêng trong outputs/tetouan. Tệp latest.txt chỉ đến lần hoàn tất. readme.txt có lệnh chạy riêng cho từng thành viên và cách huấn luyện lại với cấu hình đã khóa.")
     head("5. Kiến trúc mã nguồn")
-    grid(["Thành phần","Trách nhiệm"],[
+    arch_rows=[
         ["tetouan_data.py","prepare_data lưu nguồn và kiểm toán. Bộ tạo mẫu và forecast_features dùng chung cách tính từng cột ở thời điểm phát hành."],
         ["tetouan_models.py","train chọn cấu hình, fit riêng từng bước và lưu mô hình. predict_saved kiểm tra thời điểm, cột đầu vào, rồi trả dự báo đúng thứ tự."],
         ["tetouan_eval.py","make_splits chia lưới trước khi lọc. score chạy đối chứng, kiểm tra khóa, ghép kết quả và tính chỉ số trên các cặp giờ chung."],
+        ["tetouan_robustness.py","Đo chỉ số đuôi, độ ổn định giữa các fold, stress-test nhiễu cảm biến lúc suy luận và kiểm tra kháng ngoại lai lúc huấn luyện."],
         ["scripts/tetouan.py","Lệnh tích hợp, đo thời gian/RAM, kiểm tra một hàng thật và đối chiếu dự báo sau khi nạp mô hình."],
-        ["Báo cáo và demo","tetouan_report.py sinh hình và xuất bảng. tetouan_pdf.py tạo PDF trực tiếp từ các tệp kết quả của lần chạy."]],[50,118])
+        ["Báo cáo và demo","tetouan_report.py sinh hình và xuất bảng. tetouan_pdf.py tạo PDF trực tiếp từ các tệp kết quả của lần chạy."]]
+    grid(["Thành phần","Trách nhiệm"],arch_rows,[50,118])
     head("6. Khó khăn và giải pháp")
     para("Một dòng chỉ cách dòng kế 10 phút, nên dịch một dòng sẽ sai nhãn một giờ. Các phép tra cứu dùng timestamp và đã được thử với dòng bị thiếu. Sửa tải và thời tiết sau giờ phát hành giữ nguyên đầu vào và dự báo trong phép kiểm chứng. Phép kiểm tra ranh giới so trực tiếp nhãn train muộn nhất với origin kiểm định sớm nhất.")
     vr=js("verification")
@@ -154,6 +183,8 @@ def main():
     para("Nếu có thêm dữ liệu, có thể lặp lại theo năm, kiểm tra độ trễ công bố thực tế và khảo sát riêng các ngày có thay đổi mạnh ở phụ tải. Những hướng này cần được đánh giá trên thời gian chưa dùng để chọn mô hình.")
     para("Tài nguyên đo trên máy chạy",12,True)
     measured=js("prepare_resources")+js("run_resources")+js("inference_resources")
+    if (DIR/"robustness_resources.json").is_file():
+        measured=measured+js("robustness_resources")
     grid(["Công đoạn","Giây","RAM đỉnh (MiB)"],[[r["stage"],number(r["seconds"],2),number(r["peak_rss_mb"],1)] for r in measured],[90,35,43])
     para("RSS được lấy mẫu định kỳ trong quá trình chạy. Các mô hình chạy tuần tự. Random Forest tối đa bốn luồng, phép toán BLAS giới hạn một luồng. Chi tiết từng nhóm huấn luyện có trong training_resources.csv.")
     para("Nguồn, phần kế thừa và công cụ",12,True)

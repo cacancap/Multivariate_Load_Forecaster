@@ -92,16 +92,26 @@ def verify(out, rows, smoke):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["observations","samples","prepare","split","smoke","full","train","score","predict","demo"])
+    parser.add_argument("action", choices=["observations","samples","prepare","split","smoke","full","train","score","predict","demo","robustness"])
     parser.add_argument("--origin", help="Source-clock time, e.g. 2017-12-01 12:00")
     parser.add_argument("--model", choices=["ridge","svr","random_forest","ridge_no_weather"])
     parser.add_argument("--selection", type=Path, help="Replay a previously frozen full selection.json")
+    parser.add_argument("--smoke", action="store_true", help="Run reduced robustness diagnostics")
     args = parser.parse_args()
     from load_forecaster.tetouan_data import prepare_data, prepare_observations, prepare_samples, forecast_features
     from load_forecaster.tetouan_eval import make_splits, score
     from load_forecaster.tetouan_models import train, predict_saved
+    from load_forecaster.tetouan_robustness import run_robustness_suite
 
     rec = ResourceRecorder()
+    if args.action == "robustness":
+        out = current("full")
+        summary = run_robustness_suite(ROOT, out, smoke=args.smoke)
+        from tetouan_report import plot_robustness
+        plot_robustness(out)
+        print((out / "robustness_report.md").read_text(encoding="utf-8"))
+        print(f"Saved summary: {out / 'robustness_summary.json'} (leader={summary['clean_leader_wape']})")
+        return
     if args.action in {"observations","samples"}:
         with rec.stage(args.action):
             {"observations":prepare_observations,"samples":prepare_samples}[args.action](ROOT)

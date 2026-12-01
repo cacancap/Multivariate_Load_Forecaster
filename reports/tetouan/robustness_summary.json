@@ -1,0 +1,289 @@
+{
+  "smoke": false,
+  "run_dir": "D:\\SourceCodes\\Python_SourceCodes\\Multivariate_Load_Forecaster\\outputs\\tetouan\\full\\20261124-215605-roe4cj_8",
+  "clean_leader_wape": "ridge_no_weather",
+  "inference_scenarios": {
+    "gaussian_load": {
+      "max_level": 0.2,
+      "most_robust_by_delta_mae": "svr",
+      "lowest_wape_at_max": "random_forest",
+      "records": [
+        {
+          "model": "svr",
+          "mae": 1723.2864773366825,
+          "wape_percent": 5.863769511289211,
+          "p95_ae": 4108.8028986399095,
+          "delta_mae_pct": 13.812196226538445,
+          "delta_wape_pp": 0.7116243935395969,
+          "delta_p95_pct": 9.764434893054828
+        },
+        {
+          "model": "random_forest",
+          "mae": 1308.5197048449147,
+          "wape_percent": 4.452456426193905,
+          "p95_ae": 3308.8708825935346,
+          "delta_mae_pct": 30.845275748685495,
+          "delta_wape_pp": 1.049615627611511,
+          "delta_p95_pct": 16.968014015052525
+        },
+        {
+          "model": "ridge",
+          "mae": 1354.834796435683,
+          "wape_percent": 4.610051246065201,
+          "p95_ae": 3390.8590261145378,
+          "delta_mae_pct": 42.78367211141073,
+          "delta_wape_pp": 1.3813548707064784,
+          "delta_p95_pct": 39.224609296643145
+        },
+        {
+          "model": "ridge_no_weather",
+          "mae": 1354.6148504502708,
+          "wape_percent": 4.6093028431848015,
+          "p95_ae": 3377.9625373666786,
+          "delta_mae_pct": 42.961142557100935,
+          "delta_wape_pp": 1.3851380381618048,
+          "delta_p95_pct": 39.927477221432575
+        },
+        {
+          "model": "week_prior",
+          "mae": 1647.249381358923,
+          "wape_percent": 5.605040616827951,
+          "p95_ae": 4262.854651678475,
+          "delta_mae_pct": 47.98846001202692,
+          "delta_wape_pp": 1.8175556897110434,
+          "delta_p95_pct": 25.03366797141713
+        },
+        {
+          "model": "day_prior",
+          "mae": 1602.9517128271189,
+          "wape_percent": 5.454310415219552,
+          "p95_ae": 4221.134965519506,
+          "delta_mae_pct": 60.292775257579294,
+          "delta_wape_pp": 2.0515928526501495,
+          "delta_p95_pct": 20.904700560569022
+        }
+      ]
+    },
+    "gaussian_weather": {
+      "max_level": 0.5,
+      "most_robust_by_delta_mae": "ridge_no_weather",
+      "lowest_wape_at_max": "ridge_no_weather",
+      "records": [
+        {
+          "model": "ridge_no_weather",
+          "mae": 947.5405877574154,
+          "wape_percent": 3.2241648050229967,
+          "p95_ae": 2414.0809256648836,
+          "delta_mae_pct": 0.0,
+          "delta_wape_pp": 0.0,
+          "delta_p95_pct": 0.0
+        },
+        {
+          "model": "day_prior",
+          "mae": 1000.0149478049073,
+          "wape_percent": 3.402717562569402,
+          "p95_ae": 3491.2910300000003,
+          "delta_mae_pct": 0.0,
+          "delta_wape_pp": 0.0,
+          "delta_p95_pct": 0.0
+        },
+        {
+          "model": "week_prior",
+          "mae": 1113.0931298461057,
+          "wape_percent": 3.7874849271169078,
+          "p95_ae": 3409.365429999998,
+          "delta_mae_pct": 0.0,
+          "delta_wape_pp": 0.0,
+          "delta_p95_pct": 0.0
+        },
+        {
+          "model": "ridge",
+          "mae": 952.9833142961846,
+          "wape_percent": 3.2426845893746057,
+          "p95_ae": 2451.7000266988935,
+          "delta_mae_pct": 0.4332464991951981,
+          "delta_wape_pp": 0.013988214015883571,
+          "delta_p95_pct": 0.6638659115382477
+        },
+        {
+          "model": "random_forest",
+          "mae": 1022.5744307482759,
+          "wape_percent": 3.4794799639538874,
+          "p95_ae": 2841.01611063228,
+          "delta_mae_pct": 2.252211311308491,
+          "delta_wape_pp": 0.07663916537149307,
+          "delta_p95_pct": 0.4294286590472352
+        },
+        {
+          "model": "svr",
+          "mae": 1664.5278543849672,
+          "wape_percent": 5.6638335016234835,
+          "p95_ae": 4000.950799667444,
+          "delta_mae_pct": 9.931560004221437,
+          "delta_wape_pp": 0.5116883838738691,
+          "delta_p95_pct": 6.883224723625376
+        }
+      ]
+    },
+    "spike_load": {
+      "max_level": 0.1,
+      "most_robust_by_delta_mae": "random_forest",
+      "lowest_wape_at_max": "random_forest",
+      "records": [
+        {
+          "model": "random_forest",
+          "mae": 1484.074805984254,
+          "wape_percent": 5.049811922885957,
+          "p95_ae": 5301.324597114544,
+          "delta_mae_pct": 48.3998876758996,
+          "delta_wape_pp": 1.6469711243035632,
+          "delta_p95_pct": 87.40090858051454
+        },
+        {
+          "model": "svr",
+          "mae": 2289.270930345193,
+          "wape_percent": 7.789625962355996,
+          "p95_ae": 6017.529528428013,
+          "delta_mae_pct": 51.191897439379524,
+          "delta_wape_pp": 2.6374808446063813,
+          "delta_p95_pct": 60.75502876003445
+        },
+        {
+          "model": "week_prior",
+          "mae": 1879.4944149426053,
+          "wape_percent": 6.395293058883338,
+          "p95_ae": 8710.973911600002,
+          "delta_mae_pct": 68.85329399189274,
+          "delta_wape_pp": 2.60780813176643,
+          "delta_p95_pct": 155.5013268730189
+        },
+        {
+          "model": "day_prior",
+          "mae": 1770.9710264486941,
+          "wape_percent": 6.02602413866534,
+          "p95_ae": 8504.063159200005,
+          "delta_mae_pct": 77.09445547149888,
+          "delta_wape_pp": 2.623306576095938,
+          "delta_p95_pct": 143.57932598933192
+        },
+        {
+          "model": "ridge",
+          "mae": 1838.8377393888918,
+          "wape_percent": 6.256951942837043,
+          "p95_ae": 5940.775720229782,
+          "delta_mae_pct": 93.79189664874788,
+          "delta_wape_pp": 3.028255567478321,
+          "delta_p95_pct": 143.9211339068028
+        },
+        {
+          "model": "ridge_no_weather",
+          "mae": 1837.7023946723173,
+          "wape_percent": 6.25308874317674,
+          "p95_ae": 5959.213118743266,
+          "delta_mae_pct": 93.9444513951308,
+          "delta_wape_pp": 3.028923938153743,
+          "delta_p95_pct": 146.85225152930553
+        }
+      ]
+    },
+    "stale_sensor": {
+      "max_level": 12.0,
+      "most_robust_by_delta_mae": "svr",
+      "lowest_wape_at_max": "svr",
+      "records": [
+        {
+          "model": "svr",
+          "mae": 7055.778232994924,
+          "wape_percent": 24.008461637206054,
+          "p95_ae": 14973.844589382927,
+          "delta_mae_pct": 365.98962351612914,
+          "delta_wape_pp": 18.85631651945644,
+          "delta_p95_pct": 300.01811478328744
+        },
+        {
+          "model": "week_prior",
+          "mae": 9859.835759975991,
+          "wape_percent": 33.549734809629506,
+          "p95_ae": 18755.89353,
+          "delta_mae_pct": 785.8051043167605,
+          "delta_wape_pp": 29.7622498825126,
+          "delta_p95_pct": 450.12857715284605
+        },
+        {
+          "model": "random_forest",
+          "mae": 9296.91926223433,
+          "wape_percent": 31.634317587786853,
+          "p95_ae": 17756.395767923943,
+          "delta_mae_pct": 829.644360704901,
+          "delta_wape_pp": 28.23147678920446,
+          "delta_p95_pct": 527.6855225645501
+        },
+        {
+          "model": "ridge",
+          "mae": 9297.112118974364,
+          "wape_percent": 31.634973814994062,
+          "p95_ae": 17782.945784337033,
+          "delta_mae_pct": 879.8064028699287,
+          "delta_wape_pp": 28.40627743963534,
+          "delta_p95_pct": 630.1464495870438
+        },
+        {
+          "model": "day_prior",
+          "mae": 9851.610123009219,
+          "wape_percent": 33.521745708634974,
+          "p95_ae": 18640.0,
+          "delta_mae_pct": 885.1462865264257,
+          "delta_wape_pp": 30.11902814606557,
+          "delta_p95_pct": 433.89991953778764
+        },
+        {
+          "model": "ridge_no_weather",
+          "mae": 9396.736001719255,
+          "wape_percent": 31.973960683351887,
+          "p95_ae": 17877.431429076725,
+          "delta_mae_pct": 891.6974663807182,
+          "delta_wape_pp": 28.74979587832889,
+          "delta_p95_pct": 640.5481414900349
+        }
+      ]
+    }
+  },
+  "train_contamination": {
+    "max_rate": 0.05,
+    "most_robust_by_delta_mae": "huber",
+    "records": [
+      {
+        "model": "huber",
+        "mae": 826.3440723722396,
+        "wape_percent": 2.8109797877906324,
+        "p95_ae": 2284.827461788001,
+        "delta_mae_pct": 0.27066104195120133,
+        "delta_p95_pct": -0.15341674215364154
+      },
+      {
+        "model": "svr",
+        "mae": 1327.495374074102,
+        "wape_percent": 4.515749298225648,
+        "p95_ae": 3499.8366963089634,
+        "delta_mae_pct": 0.4495298921456231,
+        "delta_p95_pct": -0.052484797705117374
+      },
+      {
+        "model": "ridge",
+        "mae": 850.6281440179146,
+        "wape_percent": 2.8935870658525267,
+        "p95_ae": 2285.9471411203917,
+        "delta_mae_pct": 0.8104146639812814,
+        "delta_p95_pct": -0.12959476101600914
+      },
+      {
+        "model": "random_forest",
+        "mae": 979.9357345091476,
+        "wape_percent": 3.3334535033708543,
+        "p95_ae": 2760.671405596082,
+        "delta_mae_pct": 4.643366886688679,
+        "delta_p95_pct": 3.8850274599950456
+      }
+    ]
+  }
+}

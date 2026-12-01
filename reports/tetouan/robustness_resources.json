@@ -1,0 +1,17 @@
+[
+  {
+    "stage": "clean_and_stability",
+    "seconds": 0.17668339982628822,
+    "peak_rss_mb": 365.89453125
+  },
+  {
+    "stage": "inference_stress_test",
+    "seconds": 241.81525820004754,
+    "peak_rss_mb": 587.6796875
+  },
+  {
+    "stage": "train_contamination_test",
+    "seconds": 41.89027289999649,
+    "peak_rss_mb": 388.3515625
+  }
+]
