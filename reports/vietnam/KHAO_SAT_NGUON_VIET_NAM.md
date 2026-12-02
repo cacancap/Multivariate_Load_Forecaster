@@ -1,14 +1,15 @@
 # Khảo sát nguồn dữ liệu phụ tải và thời tiết tại Việt Nam
 
-Dữ liệu và khai phá · **Ngày khảo sát:** 25/11/2026
-**Cho:** cả nhóm và người chấm (đầu ra độc lập của A theo [kế hoạch](../../docs/KE_HOACH_NHOM_5_NGUOI.md)) · **Tái lập phần ghép thử:** `python scripts/vn_survey_check.py` → [ghep_thu.json](ghep_thu.json)
+Dữ liệu và khai phá · **Ngày khảo sát:** 25/11/2026 · **Cập nhật:** 01/12/2026 (TP.HCM, giấy phép)
+**Cho:** cả nhóm và người chấm (đầu ra Giai đoạn 2 của A theo [kế hoạch](../../docs/KE_HOACH_NHOM_5_NGUOI.md)) · **Tái lập phần ghép thử:** Hà Nội `python scripts/vn_survey_check.py` → [ghep_thu.json](ghep_thu.json); TP.HCM `python scripts/vn_hcm_check.py` → [ghep_thu_hcm.json](ghep_thu_hcm.json)
 
 ## Kết luận ngắn
 
 1. **Chưa tìm thấy nguồn phụ tải theo giờ, cấp thành phố, công khai cho Hà Nội hay TP.HCM.** Số liệu phụ tải Hà Nội theo giờ có tồn tại (nhiều bài báo đã dùng), nhưng không được công bố. Gần nhất với bài toán là **NSMO**: trang cho tra cứu **phụ tải hệ thống theo giờ của một ngày bất kỳ** (kèm giá biên thị trường), nhưng ở cấp hệ thống, không phải riêng Hà Nội, và chỉ hiển thị dạng biểu đồ từng ngày, chưa thấy tệp tải xuống.
-2. **Thời tiết theo giờ thì sẵn có và đã tải được**: trạm Nội Bài, trạm Tân Sơn Nhất (Meteostat) và tái phân tích ERA5 (Open-Meteo).
-3. Bộ **HANOI-Res** (49 căn hộ, Mendeley) từng được một danh mục dữ liệu xếp vào loại "phụ tải", nhưng sau khi đọc tệp thật thì **không có cột điện năng nào**. Bộ này chỉ có vi khí hậu trong nhà, trạng thái điều hòa suy ra từ số đo, và thời tiết ngoài trời.
-4. Vì vậy, để chạy lại quy trình Tetouan trên dữ liệu Việt Nam, nhóm còn **thiếu chuỗi phụ tải**. Phần thời tiết và cách ghép giờ đã được kiểm chứng.
+2. **Thời tiết theo giờ thì sẵn có và đã tải được** cho cả hai thành phố: trạm Nội Bài, trạm Tân Sơn Nhất (Meteostat) và tái phân tích ERA5 (Open-Meteo). Ghép thử một tuần cho **168/168 giờ trùng ở cả Hà Nội và TP.HCM** sau khi đổi về UTC+7. Cả hai nguồn đều theo giấy phép **CC BY 4.0**, được dùng cho mục đích học tập nếu ghi nguồn (mục 6).
+3. **TP.HCM:** nguồn phụ tải gần nhất là một bài báo năm 2025 dùng phụ tải **1 hộ gia đình** (30 phút, 23/09/2023 – 06/07/2024), nhưng bài **không công bố dữ liệu**. Ngoài ra không tìm thấy chuỗi phụ tải cấp thành phố.
+4. Bộ **HANOI-Res** (49 căn hộ, Mendeley) từng được một danh mục dữ liệu xếp vào loại "phụ tải", nhưng sau khi đọc tệp thật thì **không có cột điện năng nào**. Bộ này chỉ có vi khí hậu trong nhà, trạng thái điều hòa suy ra từ số đo, và thời tiết ngoài trời.
+5. Vì vậy, để chạy lại quy trình Tetouan trên dữ liệu Việt Nam, nhóm còn **thiếu chuỗi phụ tải**. Phần thời tiết và cách ghép giờ đã được kiểm chứng.
 
 Quy ước trạng thái: **Đã đọc tệp** nghĩa là đã tải và mở được dữ liệu thật. **Mới thấy mô tả** nghĩa là chỉ đọc trang giới thiệu hoặc tóm tắt. **Chưa truy cập được** nghĩa là trang lỗi hoặc cần quyền.
 
@@ -25,8 +26,8 @@ Quy ước trạng thái: **Đã đọc tệp** nghĩa là đã tải và mở �
 
 | # | Nguồn | Phạm vi đo | Biến | Đơn vị | Tần suất | Khoảng ngày | Điều kiện truy cập | Trạng thái |
 |---|---|---|---|---|---|---|---|---|
-| W1 | **Meteostat trạm 48820 Nội Bài**: `data.meteostat.net/hourly/{năm}/48820.csv.gz` | 1 trạm sân bay, cách trung tâm khoảng 25 km | Nhiệt độ, độ ẩm, gió, áp suất, mưa | °C, %, km/h, hPa | Theo giờ, **giờ UTC** | Đã tải 2020–2021 (17.544 giờ, không thiếu nhiệt độ) | Không cần khóa API, tuân theo điều khoản Meteostat (cần kiểm tra giấy phép trước khi công bố) | **Đã đọc tệp** |
-| W2 | **Open-Meteo Historical (ERA5)**: [archive-api.open-meteo.com](https://open-meteo.com/en/docs/historical-weather-api) | Ô lưới tái phân tích quanh 21,05°N 105,81°E | Nhiệt độ 2 m, độ ẩm, bức xạ… | °C, %, W/m² | Theo giờ, chọn được múi giờ | Từ 1940 đến gần hiện tại | Miễn phí cho mục đích phi thương mại, không cần khóa | **Đã đọc tệp** (1 tuần mẫu, 168 giờ) |
+| W1 | **Meteostat trạm 48820 Nội Bài**: `data.meteostat.net/hourly/{năm}/48820.csv.gz` | 1 trạm sân bay, cách trung tâm khoảng 25 km | Nhiệt độ, độ ẩm, gió, áp suất, mưa | °C, %, km/h, hPa | Theo giờ, **giờ UTC** | Đã tải 2020–2021 (17.544 giờ, không thiếu nhiệt độ) | Không cần khóa API. Giấy phép **CC BY 4.0**, phải ghi nguồn (mục 6) | **Đã đọc tệp** |
+| W2 | **Open-Meteo Historical (ERA5)**: [archive-api.open-meteo.com](https://open-meteo.com/en/docs/historical-weather-api) | Ô lưới tái phân tích quanh 21,05°N 105,81°E | Nhiệt độ 2 m, độ ẩm, bức xạ… | °C, %, W/m² | Theo giờ, chọn được múi giờ | Từ 1940 đến gần hiện tại | Dữ liệu theo **CC BY 4.0**; API miễn phí chỉ cho mục đích phi thương mại (giáo dục được tính là phi thương mại), không cần khóa | **Đã đọc tệp** (1 tuần mẫu, 168 giờ) |
 | W3 | **HANOI-Res / CAMaRSEC**: [Mendeley 10.17632/s9wkdww94w.2](https://doi.org/10.17632/s9wkdww94w.2) | 49 căn hộ Hà Nội và 1 trạm khí tượng tại Đại học Xây dựng Hà Nội | Trong nhà: nhiệt độ, độ ẩm, CO2. Ngoài trời: nhiệt độ, độ ẩm, gió, mưa, GHI. Suy ra: `AC_State`, `Occupancy_State`. **Không có điện năng** | °C, %, ppm, W/m² | 15 phút | 03/06/2020 – 02/06/2021 | CC BY 4.0, ZIP 65 MB, SHA-256 khớp Mendeley | **Đã đọc tệp** |
 
 ⚠️ **Bẫy khi dùng HANOI-Res:** các cột `Year/Month/Day/Hour` là "năm tham chiếu" 2021. Ví dụ, số đo ngày 31/12/**2020** được ghi `Year=2021, Month=12, Day=31`. Thời điểm đo thật nằm ở cột `Data_Acquisition_Time`; phải ghép theo cột này.
@@ -35,11 +36,16 @@ Quy ước trạng thái: **Đã đọc tệp** nghĩa là đã tải và mở �
 
 | # | Nguồn | Phạm vi | Loại | Tần suất | Khoảng ngày | Truy cập | Trạng thái |
 |---|---|---|---|---|---|---|---|
-| H1 | [arXiv 2505.00348](https://arxiv.org/abs/2505.00348), Asghar và cộng sự, 2025 | 1 hộ gia đình ở TP.HCM, so sánh với Ireland | Phụ tải hộ và nhiệt độ | Kết quả tìm kiếm cho biết đo 30 phút, gộp thành theo giờ | Khoảng 9 tháng (theo tóm tắt) | Chưa thấy tuyên bố công bố dữ liệu | Mới thấy mô tả; cần đọc mục dữ liệu trong toàn văn |
-| H2 | Meteostat trạm 48900 Tân Sơn Nhất | 1 trạm sân bay | Thời tiết (như W1), giờ UTC | Theo giờ | Đã tải 2021: 8.760 giờ, không thiếu nhiệt độ và độ ẩm | Như W1 | **Đã đọc tệp** |
-| H3 | EVN TP.HCM, NSMO (miền Nam) | Giống L1, L2 | Phụ tải | n/a | n/a | Giống L1, L2 | Chưa kiểm tra riêng |
+| H1 | [arXiv 2505.00348](https://arxiv.org/abs/2505.00348): Asghar, Hill, Sengor, Lynch, Phan Quang An, *GMSARN International Journal* 19 (2025). Tác giả liên hệ thuộc ĐH Bách khoa TP.HCM | **1 hộ gia đình** trong một cộng đồng năng lượng (Energy Community) tại TP.HCM, so sánh với 1 hộ ở Dublin (Ireland) | Phụ tải hộ và nhiệt độ ngoài trời (đo cùng hệ thống, nguồn nhiệt độ không nêu rõ) | **30 phút**, bài gộp thành theo giờ | **23/09/2023 – 06/07/2024** (khoảng 9,5 tháng) | **Không có** mục công bố dữ liệu, không có đường dẫn kho dữ liệu; chỉ có thể xin tác giả liên hệ | **Đã đọc toàn văn** (mục 2 "Data description" và 3.1) |
+| H2 | Meteostat trạm 48900 Tân Sơn Nhất | 1 trạm sân bay | Thời tiết (như W1), giờ UTC | Theo giờ | Đã tải 2021: 8.760 giờ, không thiếu nhiệt độ | CC BY 4.0, như W1 | **Đã đọc tệp** |
+| H4 | **Open-Meteo Historical (ERA5)**, ô lưới 10,75°N 106,75°E (gần Tân Sơn Nhất) | Ô lưới tái phân tích 0,25° | Nhiệt độ 2 m, độ ẩm | Theo giờ, xuất theo giờ Việt Nam (GMT+7) | Đã tải 2021: 8.760 giờ, không thiếu | CC BY 4.0, API miễn phí cho mục đích phi thương mại | **Đã đọc tệp** |
+| H3 | EVN TP.HCM, NSMO (miền Nam) | Giống L1, L2 | Phụ tải | n/a | n/a | Giống L1, L2. Theo kết quả N1 (mục 7), tra cứu lịch sử của NSMO **không có bộ lọc miền**, nên nhiều khả năng không tách được miền Nam. EVN TP.HCM chỉ cho xem theo từng hộ khách hàng như L2 | Suy ra từ L1/L2, **chưa xác nhận riêng bằng trình duyệt** |
+
+**Nguồn tham khảo thêm:** Ngo và cộng sự (được trích trong H1, tài liệu [21]) dùng phụ tải **một tòa nhà ở Đà Nẵng**, 30 phút, 2018–2019. Đây không phải TP.HCM và chưa thấy công bố dữ liệu, nên chỉ ghi lại làm đầu mối.
 
 ## 4. Ghép thử một tuần
+
+### 4.1 Hà Nội: HANOI-Res (W3) với trạm Nội Bài (W1)
 
 Không có tệp phụ tải nào cho Hà Nội, nên không ghép được cặp phụ tải và thời tiết như kế hoạch dự kiến. Thay vào đó, mình ghép hai nguồn thời tiết **độc lập**: nhiệt độ ngoài trời của HANOI-Res (căn hộ AP1, lấy mốc HH:00) với trạm Nội Bài. Mục đích là kiểm chứng việc khớp giờ.
 
@@ -51,21 +57,43 @@ Không có tệp phụ tải nào cho Hà Nội, nên không ghép được cặ
 | Kiểm tra bằng bức xạ | Tâm của đường GHI mỗi ngày nằm ở **11:49–12:33** theo giờ của tệp, khớp trưa mặt trời ở Hà Nội theo UTC+7 (11:41–12:11). Nếu là UTC+8 thì phải vào khoảng 12:57 |
 | Kết luận | HANOI-Res ghi theo **giờ Việt Nam UTC+7** (Việt Nam không dùng giờ mùa hè). Meteostat ghi theo **UTC**, nên phải **cộng 7 giờ** trước khi ghép |
 
+### 4.2 TP.HCM: ERA5 (H4) với trạm Tân Sơn Nhất (H2)
+
+TP.HCM cũng chưa có tệp phụ tải, nên làm phép kiểm tra tương tự: ghép nhiệt độ ERA5 (Open-Meteo, yêu cầu trả theo giờ Việt Nam) với trạm Tân Sơn Nhất (Meteostat, giờ UTC). Tái lập: `python scripts/vn_hcm_check.py` → [ghep_thu_hcm.json](ghep_thu_hcm.json).
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Tuần ghép | 04/01/2021 00:00 – 10/01/2021 23:00 (giờ địa phương), 168 giờ dự kiến |
+| **Số giờ trùng** | **168/168** khi đổi Meteostat sang UTC+7. Cả năm 2021: **8.753/8.760** giờ. 7 giờ thiếu là 00:00–06:00 ngày 01/01, vì cần số đo UTC của ngày 31/12/2020 (chưa tải), không phải do thiếu dữ liệu |
+| Độ lệch giờ giúp hai chuỗi khớp nhất | r = −0,268 ở UTC+0, tăng dần đến **0,964 ở UTC+7**, rồi giảm (0,934 ở UTC+8); sai số tuyệt đối trung bình 0,75° (UTC+7) |
+| Cả năm ở UTC+7 | r = 0,932, sai số tuyệt đối trung bình 0,93°; ERA5 thấp hơn trạm trung bình 0,51° (ô lưới 0,25° gồm cả vùng ven, không riêng sân bay) |
+| Kết luận | Cách ghép giờ đã kiểm chứng ở Hà Nội **dùng được cho TP.HCM**: Meteostat cộng 7 giờ; Open-Meteo yêu cầu `timezone=Asia/Ho_Chi_Minh` là ra thẳng giờ Việt Nam |
+
 ## 5. Phần còn thiếu và bước tiếp theo đề xuất
 
 - **Thiếu chuỗi phụ tải theo giờ cấp thành phố.** Có ba hướng, xếp theo khả năng thành công:
   1. **[NSMO](https://www.nsmo.vn/): có tra cứu lịch sử theo ngày, 1 điểm mỗi giờ.** Đây là hướng khả thi nhất. Cần xác nhận phạm vi, đơn vị, ngày xa nhất tra được và cách lấy số (xem mục 7). Lấy thủ công 1 tuần (168 giá trị) là đủ để ghép thử với thời tiết. Muốn lấy cả năm (8.760 giá trị) thì cần một cách xuất dữ liệu, và phải kiểm tra điều khoản sử dụng của trang trước khi thu thập tự động.
-  2. Gửi email cho tác giả bài TNU (dữ liệu Hà Nội 2018, theo giờ) xin dữ liệu cho mục đích học tập.
+  2. Gửi email cho tác giả bài TNU (dữ liệu Hà Nội 2018, theo giờ) xin dữ liệu cho mục đích học tập. Với TP.HCM, đầu mối tương tự là tác giả liên hệ của bài H1 (ĐH Bách khoa TP.HCM), nhưng dữ liệu chỉ là 1 hộ gia đình nên không thay được phụ tải cấp thành phố.
   3. ~~Nhờ giảng viên gửi văn bản xin dữ liệu tới EVN Hà Nội.~~ **Đã loại**: không khả thi trong thời hạn của học phần.
 - **Quyết định cho dự án:** dữ liệu Việt Nam **không được đưa vào thực nghiệm** của nhóm. Thực nghiệm chính vẫn là Tetouan. Khảo sát này là đầu ra độc lập, ghi lại hiện trạng nguồn và cách ghép giờ đã kiểm chứng, để dùng khi có được dữ liệu phụ tải.
-- **Nguồn thời tiết đã sẵn sàng**: W1, W2 (Hà Nội) và H2 (TP.HCM).
+- **Nguồn thời tiết đã sẵn sàng**: W1, W2 (Hà Nội) và H2, H4 (TP.HCM), cách ghép giờ đã kiểm chứng ở cả hai thành phố.
 - **HANOI-Res** có thể dùng cho một bài toán khác (dự báo trạng thái bật điều hòa theo thời tiết), nhưng không thay được dữ liệu phụ tải.
 
 ## 6. Hạn chế của khảo sát
 
 - Tìm kiếm chủ yếu qua công cụ web bằng tiếng Anh và tiếng Việt. Trang NSMO chỉ xem được bằng trình duyệt, chưa xác định rõ phạm vi (toàn quốc hay theo miền) của từng chuỗi hiển thị.
-- Chưa đọc toàn văn bài H1 và các bài L3, nên chưa xác minh được tuyên bố công bố dữ liệu của từng bài. Điều này không đổi kết luận, vì không bài nào có đường dẫn dữ liệu công khai trong phần đã đọc.
-- Giấy phép của Meteostat và Open-Meteo cần kiểm tra lại trước khi đưa dữ liệu vào gói nộp.
+- Đã đọc toàn văn bài H1 (không có mục công bố dữ liệu). Chưa đọc toàn văn các bài L3, nên chưa xác minh được tuyên bố công bố dữ liệu của từng bài. Điều này không đổi kết luận, vì không bài nào có đường dẫn dữ liệu công khai trong phần đã đọc.
+- H3 (NSMO miền Nam, EVN TP.HCM) mới suy ra từ kết quả kiểm tra L1/L2, chưa mở riêng bằng trình duyệt.
+
+**Giấy phép dữ liệu thời tiết** (kiểm tra ngày 01/12/2026, không phải tư vấn pháp lý):
+
+| Nguồn | Giấy phép | Dùng cho học tập / đưa vào gói nộp | Cách ghi nguồn |
+|---|---|---|---|
+| Meteostat (W1, H2) | **CC BY 4.0** ([dev.meteostat.net/license](https://dev.meteostat.net/license)) | Được, kể cả phân phối lại, với điều kiện ghi nguồn, dẫn link giấy phép và ghi rõ nếu đã chỉnh sửa. Meteostat lưu ý dữ liệu gốc thuộc các nhà cung cấp (cơ quan khí tượng), cần xem thêm điều khoản của họ | "Source: Meteostat (meteostat.net) and its data providers" |
+| Open-Meteo, ERA5 (W2, H4) | Dữ liệu **CC BY 4.0** ([open-meteo.com/en/licence](https://open-meteo.com/en/licence)); API miễn phí **chỉ cho mục đích phi thương mại**, dưới 10.000 lượt gọi/ngày ([điều khoản](https://open-meteo.com/en/terms)) | Được: điều khoản liệt kê "use in educational content" là phi thương mại | "Weather data by Open-Meteo.com" + trích dẫn ERA5: Hersbach và cộng sự (2023), doi:10.24381/cds.adbb2d47. Kèm câu "Generated using Copernicus Climate Change Service information" |
+| HANOI-Res (W3) | CC BY 4.0 (Mendeley) | Được, ghi nguồn | Trích DOI 10.17632/s9wkdww94w.2 |
+
+**Khuyến nghị cho gói nộp:** không cần đưa tệp thô vào ZIP. Các script tự tải lại dữ liệu kèm kiểm tra SHA-256, nên chỉ cần ghi nguồn trong báo cáo như bảng trên.
 
 ## 7. Việc cần xác minh trên NSMO
 

@@ -1,0 +1,84 @@
+{
+  "meteostat_48900": {
+    "rows": 8760,
+    "start_utc": "2021-01-01 00:00:00",
+    "end_utc": "2021-12-31 23:00:00",
+    "temp_missing": 0,
+    "rhum_missing": 0
+  },
+  "open_meteo_era5": {
+    "rows": 8760,
+    "start_local": "2021-01-01 00:00:00",
+    "end_local": "2021-12-31 23:00:00",
+    "temp_missing": 0,
+    "latitude": 10.75,
+    "longitude": 106.75,
+    "elevation": 8.0,
+    "timezone": "Asia/Ho_Chi_Minh",
+    "timezone_abbreviation": "GMT+7",
+    "utc_offset_seconds": 25200
+  },
+  "week_join": {
+    "week_start_local": "2021-01-04",
+    "expected_hours": 168,
+    "by_offset": {
+      "UTC+0": {
+        "overlap_hours": 168,
+        "corr": -0.268,
+        "mae": 3.73
+      },
+      "UTC+1": {
+        "overlap_hours": 168,
+        "corr": -0.071,
+        "mae": 3.39
+      },
+      "UTC+2": {
+        "overlap_hours": 168,
+        "corr": 0.143,
+        "mae": 3.0
+      },
+      "UTC+3": {
+        "overlap_hours": 168,
+        "corr": 0.365,
+        "mae": 2.53
+      },
+      "UTC+4": {
+        "overlap_hours": 168,
+        "corr": 0.583,
+        "mae": 2.01
+      },
+      "UTC+5": {
+        "overlap_hours": 168,
+        "corr": 0.768,
+        "mae": 1.47
+      },
+      "UTC+6": {
+        "overlap_hours": 168,
+        "corr": 0.902,
+        "mae": 1.01
+      },
+      "UTC+7": {
+        "overlap_hours": 168,
+        "corr": 0.964,
+        "mae": 0.75
+      },
+      "UTC+8": {
+        "overlap_hours": 168,
+        "corr": 0.934,
+        "mae": 0.94
+      },
+      "UTC+9": {
+        "overlap_hours": 168,
+        "corr": 0.822,
+        "mae": 1.44
+      }
+    }
+  },
+  "full_year_at_utc_plus_7": {
+    "expected_hours": 8760,
+    "overlap_hours": 8753,
+    "corr": 0.932,
+    "mae": 0.93,
+    "mean_bias_era5_minus_station": -0.51
+  }
+}

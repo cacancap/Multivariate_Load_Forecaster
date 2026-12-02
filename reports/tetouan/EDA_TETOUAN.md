@@ -3,7 +3,9 @@
 **Dữ liệu và khai phá** để thực hiện phần B (chọn đặc trưng), D (thiết kế phép chấm), cả nhóm khi bảo vệ
 **Tái lập:** `python scripts/tetouan_eda.py [--dev-end "<giờ test đầu tiên do D chốt>"]` → 4 hình `eda_*.png` và [eda_summary.json](eda_summary.json)
 
-**Phạm vi:** chỉ phần phát triển, từ **01/01/2017 00:00 đến 19/10/2017 03:00** (6.988 giờ tròn, 80% đầu lưới giờ theo kế hoạch). Phần kiểm thử không được dùng cho các hình và quy luật (ngoại lệ duy nhất là kiểm toán đồng hồ ở mục 5). ⚠️ *Mốc này tạm theo quy tắc 80%. Khi D chốt mốc cắt chính thức, chạy lại với `--dev-end` và cập nhật các số liệu bên dưới.*
+**Phạm vi:** chỉ phần phát triển, từ **01/01/2017 00:00 đến 19/10/2017 03:00** (6.988 giờ tròn, 80% đầu lưới giờ). Phần kiểm thử không được dùng cho các hình và quy luật (ngoại lệ duy nhất là kiểm toán đồng hồ ở mục 5). Mốc này khớp với ranh giới G2 trong [HOP_DONG_BAN_GIAO.md](../../docs/HOP_DONG_BAN_GIAO.md) (test bắt đầu `eval_start = 2017-10-19 04:00`).
+
+> **Phân biệt hai mốc:** `19/10/2017 03:00` là **`target_time` cuối cùng** của phần phát triển (giờ đo cuối cùng mà EDA được nhìn). **`origin_time` cuối cùng** được dùng để sinh mẫu train là **`18/10/2017 03:00`** (= 19/10 03:00 − 24 giờ, ứng với `horizon = 24`). B/C/D dùng `train_end = 18/10 03:00` khi lọc mẫu theo `origin_time`.
 
 Mọi số liệu đều lấy giá trị tại mốc HH:00 (giống nhãn), đơn vị tải là đơn vị nguồn.
 
@@ -15,7 +17,7 @@ Mọi số liệu đều lấy giá trị tại mốc HH:00 (giống nhãn), đ�
 | 2 | Chỉ **Chủ nhật** giảm rõ (Z2 −9,7%); Thứ 7 gần như ngày thường; Zone 3 không có hiệu ứng cuối tuần | Mã hóa thứ trong tuần thay vì cờ "cuối tuần" | So đối chứng ngày trước với tuần trước vào CN và Thứ 2 |
 | 3 | Tải theo nhiệt độ **có ngưỡng ~22°**: lúc 14:00 dốc gấp 5 (Z1) đến 25 lần (Z3) khi trên ngưỡng | Thử `max(0, nhiệt độ − 22)` cho Ridge | Thí nghiệm có/không thời tiết nên tách theo vùng |
 | 4 | Dốc tối lặp lại hằng ngày nên đối chứng ngày trước bắt được; sai số lớn nhất của đối chứng là lúc chuyển từ CN sang Thứ 2 | Tải trễ 168h, thứ trong tuần | Báo riêng giờ tăng mạnh |
-| 5 | **Ramadan + Eid (27/05–26/06)** làm tải lúc 0–3h tăng 27–55% | Thêm cờ Ramadan/ngày lễ | Báo riêng sai số trong tháng Ramadan |
+| 5 | **Ramadan + Eid (27/05–26/06)** làm tải lúc 0–3h tăng 27–55% | Có thể thử cờ `is_ramadan`. Cờ này luôn bằng 0 ở val/test nên chỉ giúp khử nhiễu tải đêm dị biệt trong train | Không cần: tháng Ramadan nằm hoàn toàn trong train (trước 27/07) |
 | 6 | Đồng hồ của tệp nhất quán cả năm, không có bước nhảy DST | Không cần xử lý DST | n/a |
 
 ## 1. Hình 1: Đường tải điển hình theo giờ
@@ -60,7 +62,9 @@ Chọn trong các cửa sổ phát hành lúc 12:00 của Zone 1, bỏ những c
 
 ## 5. Phát hiện bổ sung
 
-**Ramadan và Eid 2017.** Tỉ lệ tải đêm (1–3h) so với tải chiều (16–17h) của Zone 1 nhảy từ khoảng 0,77 lên 1,04 **đúng ngày 27/05**, rồi về lại khoảng 0,9 **từ ngày 27/06** (ngày 26/06, lễ Eid, vẫn cao). Trong khoảng [27/05, 27/06), tải lúc 0–3h cao hơn ngoài khoảng 27–55%, còn 8–12h thấp hơn 6–10%. Ranh giới được kiểm chứng bằng dữ liệu, khớp với lịch Ramadan 2017. Đề xuất cờ `is_ramadan` cho B.
+**Ramadan và Eid 2017.** Tỉ lệ tải đêm (1–3h) so với tải chiều (16–17h) của Zone 1 nhảy từ khoảng 0,77 lên 1,04 **đúng ngày 27/05**, rồi về lại khoảng 0,9 **từ ngày 27/06** (ngày 26/06, lễ Eid, vẫn cao). Trong khoảng [27/05, 27/06), tải lúc 0–3h cao hơn ngoài khoảng 27–55%, còn 8–12h thấp hơn 6–10%. Ranh giới được kiểm chứng bằng dữ liệu, khớp với lịch Ramadan 2017.
+
+*Phạm vi ảnh hưởng:* toàn bộ khoảng này nằm **trong tập `train`** của cả 3 fold validation (từ 27/07) và tập test (từ 19/10), nên không ảnh hưởng trực tiếp đến phép chấm của D. Nếu B/C thử cờ `is_ramadan`, cần ghi rõ cờ này **luôn bằng 0 trên val/test**. Tác dụng duy nhất của cờ là giúp mô hình không học lệch theo tải đêm dị biệt trong train (*de-bias*), không phải để dự báo Ramadan.
 
 **Đồng hồ của tệp nhất quán cả năm.** *Đây là kiểm tra thuộc kiểm toán dữ liệu, giống kiểm tra mốc thiếu, nên dùng toàn bộ tệp kể cả phần kiểm thử. Kiểm tra chỉ xét thời điểm, không rút ra mức tải hay quy luật nào để dùng cho mô hình.* Bức xạ bám theo giờ mặt trời, nên nếu đồng hồ có chuyển giờ mùa hè thì thời điểm "trưa mặt trời" sẽ nhảy 1 giờ. Tâm của đường bức xạ `general_diffuse` mỗi ngày giữ quanh 13:00–13:20 suốt năm, không có bước nhảy bền vững nào. Hình dạng tải ngày thường trong hai tuần trước và sau 26/03, 29/10 khớp nhau nhất ở độ lệch 0–10 phút, không phải 60 phút. Kết luận: không cần xử lý DST trong tệp này. Múi giờ tuyệt đối vẫn chưa xác nhận.
 
@@ -69,4 +73,4 @@ Chọn trong các cửa sổ phát hành lúc 12:00 của Zone 1, bỏ những c
 - Dữ liệu chỉ có 1 năm, nên mỗi mùa và mỗi dịp lễ chỉ xuất hiện một lần. Các quy luật theo mùa chưa thể kiểm chứng lặp lại.
 - Ngưỡng 22° được đọc từ hình rồi kiểm tra bằng độ dốc hai phía, chưa tối ưu hóa.
 - Tương quan với nhiệt độ bị lẫn với mùa, nên không suy ra quan hệ nhân quả.
-- Các số liệu phụ thuộc mốc cắt phần phát triển; cần chạy lại khi D chốt.
+- Các số liệu phụ thuộc mốc cắt phần phát triển. Mốc hiện tại đã khớp G2 trong hợp đồng; nếu `splits.json` chính thức của D đổi `eval_start` của test, chạy lại `python scripts/tetouan_eda.py --dev-end "<eval_start mới>"`.

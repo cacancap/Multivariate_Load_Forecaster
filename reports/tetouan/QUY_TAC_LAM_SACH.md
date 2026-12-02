@@ -21,16 +21,24 @@ Bộ dữ liệu này sạch về mặt cấu trúc, nên R1–R6 hiện không 
 
 ## 2. Bàn giao kết quả dữ liệu cho phần D
 
-**Danh sách giờ hợp lệ:** [valid_hours.csv](valid_hours.csv) gồm 8.736 giờ (01/01 00:00 → 30/12 23:00). Hiện cả 8.736 giờ đều có nhãn hợp lệ ở cả ba vùng.
+**Đầu ra chính :** `data/tetouan/observations.parquet` (xem [HOP_DONG_BAN_GIAO.md](../../docs/HOP_DONG_BAN_GIAO.md), mục G1). Đã kiểm tra bằng `python scripts/check_contracts.py --role A --data-dir data/tetouan`: **PASS** (52.416 dòng, 10 cột).
+
+**Danh sách giờ hợp lệ (bảng kiểm toán phụ):** [valid_hours.csv](valid_hours.csv) gồm 8.736 giờ (01/01 00:00 → 30/12 23:00). Hiện cả 8.736 giờ đều có nhãn hợp lệ ở cả ba vùng. Đây là đầu ra kiểm toán phụ để tra cứu, **không phải tệp hợp đồng** và không chặn luồng chính Giai đoạn 1. D lấy nhãn từ G1/G3.
 
 **Nhãn thiếu tách riêng:** [missing_labels.csv](missing_labels.csv) có các cột `target_time, zone, reason`. Hiện tệp **không có dòng nào**. Nếu nguồn thay đổi, D loại các cặp (giờ, vùng) trong tệp này khỏi phép chấm, không điền giá trị.
 
-**Sự kiện cần báo riêng:** `zone12_transfer_20170420`, khoảng [20/04/2017 12:10, 21/04/2017 17:00).
+**Sự kiện bất thường (lưu ý cho B và C):** `zone12_transfer_20170420`, khoảng [20/04/2017 12:10, 21/04/2017 17:00).
 - Ảnh hưởng **28 giờ đích** của Zone 1 và Zone 2 (13:00 ngày 20/04 → 16:00 ngày 21/04). Zone 3 không bị ảnh hưởng.
 - Căn cứ: tỉ trọng Z1/(Z1+Z2) lệch tới −0,17 (chiều 20/04) và +0,09 (09:00–15:00 ngày 21/04), trong khi 95% thời gian của tháng 4 lệch dưới 0,041.
-- Đề xuất: vẫn chấm như bình thường, đồng thời báo thêm sai số **có và không có** các cửa sổ chứa giờ này.
+- Khoảng này nằm **hoàn toàn trong tập `train`** của cả 3 fold validation (bắt đầu từ 27/07) lẫn tập test (từ 19/10), nên **không có mẫu chấm điểm nào chạm vào**. D **không cần** chấm thêm bản lọc sự kiện.
+- Xử lý thống nhất: giữ nguyên giá trị và cờ `event_id` trong `observations.parquet`. Sự kiện chỉ ảnh hưởng **nhãn train** và các **đặc trưng trễ 24h/168h** của Z1/Z2 trong khoảng 21/04–28/04. Việc có xử lý hay không (ví dụ bỏ các mẫu đó khỏi train) do **B và C** quyết định.
 
 **Ranh giới dữ liệu:** không có ngày 31/12. Giờ phát hành cuối cùng có đủ 24 giờ đích là **29/12/2017 23:00**.
+
+**Ranh giới phần phát triển / kiểm thử** (khớp G2 trong hợp đồng). Cần phân biệt hai mốc để B/C/D không lệch nhau 24 giờ:
+- `origin_time` cuối cùng của train (`train_end` của block test): **18/10/2017 03:00**
+- `target_time` cuối cùng của phần phát triển (= `origin_time` 18/10 03:00 + `horizon` 24): **19/10/2017 03:00**
+- Giờ đầu tiên của tập test (`eval_start`): **19/10/2017 04:00**
 
 ## 3. Ví dụ tra ngược (D tự kiểm tra lại được)
 
