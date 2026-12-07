@@ -1,0 +1,644 @@
+\documentclass[12pt,a4paper]{article}
+
+% Hỗ trợ tiếng Việt chuẩn trên Overleaf (pdfLaTeX) và TeX Live / MiKTeX
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+
+\usepackage[left=2.5cm,right=2.0cm,top=2.2cm,bottom=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+% Bảng màu nhất quán
+\definecolor{PrimaryTeal}{HTML}{176A59}
+\definecolor{SlateInk}{HTML}{1E293B}
+\definecolor{CodeBg}{HTML}{F8FAFC}
+\definecolor{CodeBorder}{HTML}{CBD5E1}
+\definecolor{InfoBg}{HTML}{ECFEFF}
+\definecolor{InfoBorder}{HTML}{0E7490}
+
+% Hộp ghi chú an toàn (tương thích 100% Overleaf/TeX Live/MiKTeX)
+\newcommand{\NoteBox}[1]{%
+  \par\medskip\noindent
+  \fcolorbox{InfoBorder}{InfoBg}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}
+      \small\color{SlateInk}#1
+    \end{minipage}%
+  }\par\medskip
+}
+
+% Chèn hình an toàn: nếu file ảnh chưa có cạnh file .tex thì thử đường dẫn dự phòng hoặc hiển thị khung chờ
+\newcommand{\SafeFigure}[4]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{#1}{%
+      \includegraphics[width=0.88\linewidth]{#1}%
+    }{%
+      \fcolorbox{CodeBorder}{CodeBg}{%
+        \begin{minipage}{0.86\linewidth}
+          \vspace{0.45cm}\centering
+          \textbf{[Chưa có tệp ảnh: \texttt{\detokenize{#1}}]}\\[0.18cm]
+          \small\color{gray}Nguồn lấy ảnh: #4
+          \vspace{0.45cm}
+        \end{minipage}%
+      }%
+    }
+    \caption{#2}
+    \label{#3}
+  \end{figure}
+}
+
+\newcommand{\SafeFigureDual}[5]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{#1}{%
+      \includegraphics[width=0.88\linewidth]{#1}%
+    }{%
+      \IfFileExists{#2}{%
+        \includegraphics[width=0.88\linewidth]{#2}%
+      }{%
+        \fcolorbox{CodeBorder}{CodeBg}{%
+          \begin{minipage}{0.86\linewidth}
+            \vspace{0.45cm}\centering
+            \textbf{[Chưa có tệp ảnh: \texttt{\detokenize{#1}}]}\\[0.18cm]
+            \small\color{gray}Nguồn lấy ảnh: #5
+            \vspace{0.45cm}
+          \end{minipage}%
+        }%
+      }%
+    }
+    \caption{#3}
+    \label{#4}
+  \end{figure}
+}
+
+% Định dạng khối lệnh
+\lstset{
+  backgroundcolor=\color{CodeBg},
+  frame=single,
+  rulecolor=\color{CodeBorder},
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray}IT3190 -- Dự báo phụ tải điện 24 giờ tại Tetouan (Zone 1, 2, 3)}
+\fancyhead[R]{\small\color{gray}Báo cáo Đồ án môn học}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+
+\begin{document}
+
+% ==================== TRANG BÌA ====================
+\begin{titlepage}
+\centering
+{\large \textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}}\\[0.2cm]
+{\normalsize TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}\\[0.6cm]
+\rule{\linewidth}{0.8pt}\\[1.6cm]
+
+{\large \textbf{BÁO CÁO ĐỒ ÁN MÔN HỌC IT3190}}\\[0.3cm]
+{\normalsize \textit{Nhập môn Học máy và Khai phá dữ liệu}}\\[1.2cm]
+
+{\LARGE \textbf{\color{PrimaryTeal} DỰ BÁO PHỤ TẢI ĐIỆN ĐA BƯỚC 24 GIỜ}}\\[0.35cm]
+{\Large \textbf{\color{PrimaryTeal} TẠI THÀNH PHỐ TETOUAN (ZONE 1, ZONE 2, ZONE 3)}}\\[0.45cm]
+{\normalsize \textit{Kiểm toán dữ liệu, khai phá EDA, chia tập chuỗi thời gian có embargo và dự báo trực tiếp từng bước}}\\[1.6cm]
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{ll}
+\textbf{Giảng viên hướng dẫn:} & [Điền họ tên Giảng viên hướng dẫn] \\
+\textbf{Nhóm thực hiện:} & Nhóm 5 thành viên (Vai trò A -- E) \\
+\textbf{Thành viên A (Dữ liệu \& EDA):} & [Điền họ tên -- MSSV] \\
+\textbf{Thành viên B (Tạo mẫu \& Đặc trưng):} & [Điền họ tên -- MSSV] \\
+\textbf{Thành viên C (Huấn luyện mô hình):} & [Điền họ tên -- MSSV] \\
+\textbf{Thành viên D (Chia tập \& Đánh giá):} & [Điền họ tên -- MSSV] \\
+\textbf{Thành viên E (Tích hợp \& Demo):} & [Điền họ tên -- MSSV] \\
+\end{tabular}
+\end{table}
+
+\vfill
+\rule{\linewidth}{0.6pt}\\[0.3cm]
+{\normalsize Hà Nội, tháng 12 năm 2026}
+\end{titlepage}
+
+% ==================== TÓM TẮT ĐIỀU HÀNH ====================
+\section*{Tóm tắt điều hành (Executive Summary)}
+\addcontentsline{toc}{section}{Tóm tắt điều hành}
+
+Đồ án xây dựng hệ thống dự báo phụ tải điện đa bước cho \textbf{24 giờ tiếp theo} tại thành phố Tetouan (Maroc) trên cả 3 khu vực phân phối (\textbf{Zone 1, Zone 2, Zone 3}) với quy trình kiểm soát rò rỉ dữ liệu nghiêm ngặt từ khâu kiểm toán dữ liệu đến đánh giá trên tập kiểm thử độc lập và triển khai Demo 24 giờ.
+
+Dữ liệu nguồn \textit{Power Consumption of Tetouan City} (UCI ID 849) gồm $52{.}416$ bản ghi chu kỳ 10 phút từ \texttt{01/01/2017 00:00} đến \texttt{30/12/2017 23:50} ($8{.}736$ giờ tròn \texttt{HH:00}) đã được kiểm toán và làm sạch theo 7 quy tắc minh bạch (\texttt{R1--R7}), giữ nguyên giá trị gốc, kiểm chứng đồng hồ nhất quán không DST và gắn cờ sự kiện chuyển tải Z1$\leftrightarrow$Z2 ngày 20--21/04/2017. Khai phá dữ liệu (EDA) trên 80\% tập phát triển chỉ ra chu kỳ ngày rõ nét (đáy 6--7h, đỉnh 20h), hiệu ứng Chủ nhật tách biệt với Thứ 7, ngưỡng phi tuyến nhiệt độ $\sim 22^\circ\text{C}$, tải đêm tăng 27--55\% trong tháng Ramadan và hiện tượng nhảy 2 bậc bất thường của cảm biến tốc độ gió (\texttt{wind\_speed}).
+
+Hệ thống áp dụng chia tập 2 tầng (80\% phát triển / 20\% kiểm thử kết hợp 3 fold kiểm định mở rộng $\times 28$ ngày) với khoảng đệm \textbf{embargo $\ge 24$ giờ}, đảm bảo giả định thời tiết trễ 1 giờ ($\le T - 1\text{h}$), chuẩn hóa chỉ \texttt{fit} trong tập huấn luyện và học trực tiếp 24 mô hình ($h = 1\dots 24$) cho \texttt{Ridge}, \texttt{Ridge} bỏ thời tiết, \texttt{Random Forest} và \texttt{SVR}. Trên tập kiểm thử độc lập ($41{.}376$ cặp giờ chung mỗi vùng, độ phủ $98{,}63\%$), mô hình \textbf{Ridge} được lựa chọn trước trên validation đạt \textbf{MAPE = $3{,}273\%$ (Zone 1)}, \textbf{$4{,}012\%$ (Zone 2)} và \textbf{$5{,}416\%$ (Zone 3)}, vượt cả hai đối chứng ngây thơ cùng giờ hôm trước ($3{,}461\%$, $5{,}378\%$, $5{,}697\%$) và tuần trước ($3{,}851\%$, $4{,}809\%$, $9{,}997\%$). Kiểm chứng độc lập xác nhận tính bất biến nhân quả hoàn toàn trên đủ 24 bước và sai số tải lại mô hình nhỏ hơn $10^{-10}$.
+
+\newpage
+\tableofcontents
+\newpage
+
+% ==================== PHẦN 1 ====================
+\section{Bài toán, phạm vi và mục đích}
+
+\subsection{Bối cảnh và mục đích thực tế}
+Trong vận hành hệ thống điện đô thị, nhu cầu tiêu thụ điện biến thiên liên tục theo giờ trong ngày, ngày trong tuần và điều kiện khí tượng. Dự báo chính xác phụ tải cho cửa sổ 24 giờ tiếp theo phục vụ trực tiếp ba mục tiêu vận hành:
+\begin{itemize}
+    \item \textbf{Lập kế hoạch huy động nguồn và dự phòng quay:} Giảm rủi ro thiếu công suất cục bộ vào giờ cao điểm buổi tối và hạn chế lãng phí nguồn phát vào giờ thấp điểm rạng sáng.
+    \item \textbf{Cảnh báo sớm giờ đỉnh và giờ tăng tải mạnh (ramp hours):} Giúp đơn vị điều độ chủ động chuẩn bị trước các khung giờ nhu cầu vọt lên đột biến trong vòng 1 giờ.
+    \item \textbf{Đo lường vai trò thực chất của biến thời tiết:} Kiểm chứng định lượng xem việc bổ sung các biến thời tiết quan sát có thực sự cải thiện độ chính xác dự báo 24 giờ so với mô hình chỉ dùng lịch sử phụ tải và lịch hay không.
+\end{itemize}
+
+\subsection{Phát biểu bài toán và giả định nhân quả}
+Tại mỗi mốc giờ tròn phát hành (\textit{origin time}) $T$ (ví dụ $T = 12{:}00$ hôm nay), hệ thống cần dự báo đồng thời \textbf{24 giá trị phụ tải} tại các giờ đích (\textit{target time}) $T + h$ với bước dự báo (\textit{horizon}) $h \in \{1, 2, \dots, 24\}$:
+\begin{equation}
+\hat{y}_{T+1}, \; \hat{y}_{T+2}, \; \dots, \; \hat{y}_{T+24},
+\end{equation}
+trong đó nhãn chuẩn $y_{T+h}$ là giá trị đo được tại đúng mốc giờ tròn \texttt{HH:00} (không lấy trung bình cả giờ). Để bám sát thực tế vận hành và loại bỏ hoàn toàn nguy cơ rò rỉ dữ liệu tương lai (\textit{data leakage}), hệ thống áp đặt 3 ràng buộc nhân quả:
+\begin{enumerate}
+    \item Tại thời điểm phát hành $T$, số đo phụ tải quá khứ và hiện tại $y_t$ đã sẵn có với mọi $t \le T$.
+    \item Số đo thời tiết quan sát đến \textbf{chậm 1 giờ}, tức tại giờ phát hành $T$ chỉ được truy xuất dữ liệu thời tiết tại các mốc $t \le T - 1\text{ giờ}$.
+    \item Không sử dụng dự báo thời tiết tương lai và \textbf{tuyệt đối không nội suy} nhãn $y_{T+h}$ bị thiếu.
+\end{enumerate}
+
+\subsection{Phạm vi nghiên cứu và câu hỏi trọng tâm}
+Thực nghiệm được triển khai đầy đủ trên cả \textbf{3 khu vực phân phối điện của thành phố Tetouan (Zone 1, Zone 2, Zone 3)}, trong đó Zone 1 đóng vai trò hệ chuẩn phân tích chi tiết theo từng bước dự báo và ca minh họa, còn Zone 2 và Zone 3 kiểm chứng khả năng tổng quát hóa đa vùng trên cùng giao thức chia tập thời gian. Ba câu hỏi nghiên cứu trọng tâm xuyên suốt báo cáo là:
+\begin{enumerate}
+    \item Mô hình học máy có vượt qua hai đối chứng cơ sở (cùng giờ hôm trước \texttt{day\_prior} và cùng giờ tuần trước \texttt{week\_prior}) một cách ổn định trên cả 3 khu vực hay không?
+    \item Việc đưa dữ liệu thời tiết quan sát trễ 1 giờ vào mô hình giúp cải thiện hay làm tăng sai số dự báo trên từng khu vực?
+    \item Sai số của mô hình biểu hiện ra sao tại các khung giờ khó nhất: giờ đỉnh cửa sổ 24 giờ và giờ tăng tải mạnh ($\ge Q_{95}$)?
+\end{enumerate}
+
+% ==================== PHẦN 2 ====================
+\section{Thu thập dữ liệu thô và làm sạch}
+
+\subsection{Nguồn dữ liệu thực nghiệm và lý do lựa chọn}
+Nghiên cứu sử dụng duy nhất bộ dữ liệu \textbf{Power Consumption of Tetouan City} từ kho dữ liệu học máy UCI (ID 849, Salam \& El Hibaoui, 2018, giấy phép CC BY 4.0). Tệp nguồn được lưu trữ nguyên bản kèm mã kiểm tra toàn vẹn SHA-256:
+\begin{center}
+\texttt{3c4bf684161180937043a9fb65701a83d44b740b0d42f0492b6e7aec57ddbbfe}
+\end{center}
+
+\begin{itemize}
+    \item \textbf{Địa điểm thực tế:} Thành phố Tetouan (miền bắc Maroc), ghi nhận trên \textbf{3 lưới phân phối điện} (\texttt{Zone 1}, \texttt{Zone 2}, \texttt{Zone 3}).
+    \item \textbf{Khoảng thời gian và tần suất:} Từ \texttt{01/01/2017 00:00} đến \texttt{30/12/2017 23:50} với chu kỳ \textbf{10 phút/bản ghi} (lưu ý dữ liệu gốc không có ngày 31/12/2017). Tổng cộng có \textbf{52.416 dòng} 10 phút và trích xuất được đúng \textbf{8.736 mốc giờ tròn} \texttt{HH:00}. Giờ phát hành cuối cùng có đủ 24 nhãn tương lai là \texttt{29/12/2017 23:00}.
+    \item \textbf{Khảo sát nguồn dữ liệu Việt Nam (lý do chọn Tetouan):} Trước khi chốt tập dữ liệu chuẩn, nhóm đã khảo sát các nguồn công khai tại Hà Nội và TP.HCM. Kết quả cho thấy dữ liệu thời tiết theo giờ (Meteostat tại Nội Bài/Tân Sơn Nhất và ERA5 qua Open-Meteo, CC BY 4.0) sẵn có và ghép thử 1 tuần khớp $168/168$ giờ tại múi giờ UTC+7 ($r = 0{,}976$ ở Hà Nội, $r = 0{,}964$ ở TP.HCM). Tuy nhiên, hiện \textbf{chưa có chuỗi phụ tải theo giờ cấp thành phố nào tại Việt Nam được công bố mở kèm tệp tải xuống hợp lệ} (NSMO chỉ hiển thị dashboard theo ngày, bộ HANOI-Res không chứa cột điện năng, còn bài báo TP.HCM 2025 chỉ đo 1 hộ gia đình và không công bố dữ liệu). Vì vậy, Tetouan là lựa chọn tối ưu đảm bảo tính minh bạch và khả năng tái lập.
+\end{itemize}
+
+\subsection{Kiểm toán chất lượng dữ liệu thô}
+Bảng~\ref{tab:audit_stats} tóm tắt phân bố của 8 biến số đo sau khi chuẩn hóa tên cột (sửa lỗi khoảng trắng kép ở tiêu đề gốc \texttt{Zone 2  Power Consumption} và \texttt{Zone 3  Power Consumption}). Toàn bộ $52{.}416$ dòng đều có đủ giá trị số hợp lệ, không khuyết mốc và không có giá trị âm.
+
+\begin{table}[H]
+\centering
+\caption{Thống kê mô tả các biến trong bộ dữ liệu Tetouan ($N = 52{.}416$ mốc 10 phút)}
+\label{tab:audit_stats}
+\small
+\begin{tabular}{llrrrrrl}
+\toprule
+\textbf{Cột chuẩn} & \textbf{Nhóm} & \textbf{Min} & \textbf{Q1} & \textbf{Trung vị} & \textbf{Q3} & \textbf{Max} & \textbf{Ghi chú đơn vị} \\
+\midrule
+\texttt{zone1\_load} & Tải (chính) & $13{.}895{,}7$ & $26{.}310{,}7$ & $32{.}265{,}9$ & $37{.}309{,}0$ & $52{.}204{,}4$ & Nguồn (nhiều khả năng kW) \\
+\texttt{zone2\_load} & Tải vùng 2 & $8{.}560{,}1$ & $16{.}980{,}8$ & $20{.}823{,}2$ & $24{.}713{,}7$ & $37{.}408{,}9$ & Như Zone 1 \\
+\texttt{zone3\_load} & Tải vùng 3 & $5{.}935{,}2$ & $13{.}129{,}3$ & $16{.}415{,}1$ & $21{.}624{,}1$ & $47{.}598{,}3$ & Như Zone 1 \\
+\texttt{temperature} & Thời tiết & $3{,}25$ & $14{,}41$ & $18{,}78$ & $22{,}89$ & $40{,}01$ & Suy luận $^\circ\text{C}$ \\
+\texttt{humidity} & Thời tiết & $11{,}34$ & $58{,}31$ & $69{,}86$ & $81{,}40$ & $94{,}80$ & Suy luận \% \\
+\texttt{wind\_speed} & Thời tiết & $0{,}050$ & $0{,}078$ & $0{,}086$ & $4{,}915$ & $6{,}483$ & Bất thường 2 bậc \\
+\texttt{general\_diffuse} & Bức xạ & $0{,}004$ & $0{,}062$ & $5{,}036$ & $319{,}6$ & $1{.}163{,}0$ & Giống GHI ($\text{W/m}^2$) \\
+\texttt{diffuse} & Bức xạ & $0{,}011$ & $0{,}122$ & $4{,}456$ & $101{,}0$ & $936{,}0$ & Giống DHI ($\text{W/m}^2$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ba kiểm chứng quan trọng trong quá trình kiểm toán:
+\begin{itemize}
+    \item \textbf{Tương quan giữa 3 lưới phân phối:} Zone 1 và Zone 2 có tương quan cao nhất ($r = 0{,}8345$); Zone 1 và Zone 3 đạt $r = 0{,}7507$; Zone 2 và Zone 3 đạt $r = 0{,}5709$.
+    \item \textbf{Tính nhất quán của đồng hồ (không DST):} Do UCI không ghi rõ múi giờ và quy ước giờ mùa hè (DST), nhóm kiểm tra tâm đường bức xạ mặt trời \texttt{general\_diffuse} trong suốt 12 tháng. Tâm bức xạ duy trì ổn định quanh $13{:}00\text{--}13{:}20$ cả năm, còn đường tải quanh ngày chuyển giờ 26/03 và 29/10 khớp nhất tại độ lệch $0\text{--}10$ phút thay vì 60 phút. Như vậy đồng hồ của tệp nhất quán cả năm, không cần điều chỉnh DST.
+    \item \textbf{Giả định mở:} UCI để trống cột đơn vị (\textit{Units}) và chưa xác định giá trị 10 phút là tức thời hay trung bình khoảng đo, nên nhóm giữ nguyên đơn vị và đồng hồ gốc của tệp.
+\end{itemize}
+
+\subsection{Quy tắc làm sạch R1--R7 và kết quả xử lý}
+Nhóm áp dụng nguyên tắc \textbf{không sửa dữ liệu gốc, không nội suy nhãn}; mọi bản ghi đều lưu kèm số dòng CSV gốc (\texttt{source\_line} $\ge 2$) và mã sự kiện (\texttt{event\_id}). Bảng~\ref{tab:cleaning_rules} trình bày 7 quy tắc làm sạch trong hàm \texttt{clean\_observations()}.
+
+\begin{table}[H]
+\centering
+\caption{Bộ quy tắc làm sạch R1--R7 và số lần kích hoạt trên dữ liệu Tetouan thật}
+\label{tab:cleaning_rules}
+\small
+\begin{tabularx}{\linewidth}{c X X r}
+\toprule
+\textbf{Mã} & \textbf{Tình huống kiểm tra} & \textbf{Quy tắc xử lý} & \textbf{Số lần (thật)} \\
+\midrule
+\texttt{R1} & Thời gian không đọc được & Bỏ dòng & 0 \\
+\texttt{R2} & Mốc lệch lưới 10 phút (vd: \texttt{00:05}) & Bỏ dòng & 0 \\
+\texttt{R3} & Mốc trùng giờ & Giống hệt $\to$ giữ 1; xung đột $\to$ \texttt{NaN} & 0 \\
+\texttt{R4} & Ô trống hoặc chứa ký tự chữ & Đặt thành \texttt{NaN} & 0 \\
+\texttt{R5} & Vô hạn hoặc ngoài miền vật lý (tải $\le 0$, nhiệt ngoài $[-10, 50]$, ẩm ngoài $[0, 100]$, gió ngoài $[0, 50]$, bức xạ ngoài $[0, 1500]$) & Đặt thành \texttt{NaN} & 0 \\
+\texttt{R6} & Mốc 10 phút bị thiếu trên lưới đều & Chèn mốc rỗng (\texttt{NaN}, \texttt{source\_line = <NA>}) & 0 \\
+\texttt{R7} & Sự kiện bất thường đã kiểm chứng & \textbf{Giữ nguyên giá trị}, gắn cờ \texttt{event\_id} & \textbf{173 mốc} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Mặc dù tệp gốc không dính lỗi cấu trúc (\texttt{R1--R6 = 0}), toàn bộ quy tắc đều được kiểm thử tự động qua \textbf{8 bài unit test} trên dữ liệu giả có cài lỗi cố ý. Riêng \textbf{173 mốc của R7} đánh dấu sự kiện \texttt{zone12\_transfer\_20170420} trong khoảng \texttt{20/04/2017 12:10} $\to$ \texttt{21/04/2017 17:00} (28 giờ đích): lúc 12:10 ngày 20/04, Zone 1 giảm đột ngột từ $36{.}160$ xuống $16{.}815$ trong khi Zone 2 tăng bù từ $\sim 21{.}500$ lên $\sim 30{.}000$ với tổng tải hai vùng gần như giữ nguyên — phản ánh thao tác chuyển tải kỹ thuật giữa hai lưới chứ không phải thay đổi nhu cầu thực. Đầu ra sạch \texttt{observations.parquet} ($52{.}416$ dòng $\times$ 10 cột + index \texttt{observation\_time}) được bàn giao thống nhất cho toàn bộ pipeline sau.
+
+% ==================== PHẦN 3 ====================
+\section{Khai phá dữ liệu (EDA) và phân tích chọn lọc thuộc tính}
+
+\NoteBox{\textbf{Nguyên tắc chống rò rỉ khi khai phá:} Toàn bộ phân tích và biểu đồ EDA dưới đây chỉ được thực hiện trên \textbf{80\% phần phát triển} đầu năm (\texttt{01/01/2017 00:00} đến \texttt{19/10/2017 03:00}, gồm $6{.}988$ giờ tròn), tuyệt đối không quan sát 20\% dữ liệu kiểm thử cuối năm. Chi tiết cơ chế chia tập được trình bày tại Phần 4.}
+
+\subsection{Bốn phân tích trực quan và phát hiện quy luật}
+
+\subsubsection*{1. Hình dạng đường phụ tải theo giờ trong ngày}
+\SafeFigureDual{eda/eda_hourly_zones.png}{eda_1_daily_profile.png}{Đường phụ tải trung bình theo giờ trong ngày của 3 vùng (phần phát triển).}{fig:eda1}{Nhánh \texttt{demo-full} (\texttt{eda/eda\_hourly\_zones.png}) hoặc \texttt{origin/EDA} (\texttt{eda\_1\_daily\_profile.png})}
+Cả ba khu vực đều chia sẻ nhịp điệu ngày rõ rệt: thấp nhất vào lúc \textbf{6--7h sáng}, tăng dốc gắt nhất trong khung \textbf{18h$\to$20h} và đạt cực đại vào lúc \textbf{20h tối}. Tỉ lệ đỉnh/đáy của Zone 1, Zone 2 và Zone 3 lần lượt là $1{,}93$, $1{,}92$ và $2{,}26$ (Zone 3 nhọn nhất). Do tải biến thiên nhanh vào buổi tối, các đặc trưng biểu diễn giờ đích (\texttt{hour\_sin}, \texttt{hour\_cos}) đóng vai trò then chốt và khung giờ $18\text{--}21\text{h}$ là vùng chịu áp lực sai số lớn nhất.
+
+\subsubsection*{2. Khác biệt giữa ngày thường và cuối tuần}
+\SafeFigureDual{eda/eda_weekday_weekend.png}{eda_2_weekday_weekend.png}{So sánh đường tải theo thứ trong tuần trên phần phát triển.}{fig:eda2}{Nhánh \texttt{demo-full} (\texttt{eda/eda\_weekday\_weekend.png}) hoặc \texttt{origin/EDA} (\texttt{eda\_2\_weekday\_weekend.png})}
+So với mức trung bình cả kỳ, chỉ riêng \textbf{Chủ nhật} giảm rõ vào buổi sáng và trưa: Zone 1 giảm $-4{,}8\%$, Zone 2 giảm mạnh $-9{,}7\%$, còn Zone 3 hầu như không đổi ($+0{,}7\%$, phù hợp đặc trưng khu dân cư/du lịch). Trong khi đó, \textbf{Thứ 7} gần như giữ nguyên hành vi ngày thường (Zone 1 $+0{,}1\%$, Zone 2 $-2{,}6\%$). Nếu gộp chung Thứ 7 và Chủ nhật vào một cờ nhị phân \texttt{is\_weekend} sẽ làm méo ngày Thứ 7; do đó cần mã hóa đầy đủ thứ trong tuần (\texttt{weekday\_sin}, \texttt{weekday\_cos}) hoặc tách riêng cờ \texttt{is\_sunday}.
+
+\subsubsection*{3. Mối quan hệ phi tuyến giữa Tải điện và Nhiệt độ}
+\SafeFigureDual{eda/eda_temp_load.png}{eda_3_load_temperature.png}{Quan hệ giữa phụ tải và nhiệt độ khi cố định khung giờ (04:00, 14:00, 20:00).}{fig:eda3}{Nhánh \texttt{demo-full} (\texttt{eda/eda\_temp\_load.png}) hoặc \texttt{origin/EDA} (\texttt{eda\_3\_load\_temperature.png})}
+Khi cố định giờ đo để tách nhiễu chu kỳ ngày, quan hệ giữa nhiệt độ và phụ tải bộc lộ \textbf{ngưỡng đổi dốc quanh $\sim 22^\circ\text{C}$}. Tại mốc $14{:}00$, tốc độ tăng tải theo mỗi độ tăng thêm trước và sau ngưỡng $22^\circ\text{C}$ chênh lệch rất mạnh:
+\begin{itemize}
+    \item \textbf{Zone 1:} tăng $94$ đơn vị/$^\circ\text{C}$ khi dưới $22^\circ\text{C}$ $\longrightarrow$ vọt lên \textbf{$470$ đơn vị/$^\circ\text{C}$} từ $22^\circ\text{C}$ trở lên (gấp $5{,}0$ lần).
+    \item \textbf{Zone 2:} $75$ $\longrightarrow$ \textbf{$590$ đơn vị/$^\circ\text{C}$} (gấp $7{,}9$ lần).
+    \item \textbf{Zone 3:} $47$ $\longrightarrow$ \textbf{$1{.}171$ đơn vị/$^\circ\text{C}$} (gấp $24{,}9$ lần, cộng hưởng với đợt nắng nóng cực đại 23--27/07).
+\end{itemize}
+Hiện tượng ngưỡng phi tuyến này dự báo trước rằng mô hình tuyến tính bậc 1 như \texttt{Ridge} sẽ gặp khó khăn nếu chỉ đưa trực tiếp giá trị thô của nhiệt độ vào hồi quy.
+
+\subsubsection*{4. Cửa sổ 24 giờ tăng tải nhanh nhất và hiện tượng Ramadan}
+\SafeFigureDual{eda/eda_ramp_window.png}{eda_4_ramp_window.png}{Cửa sổ 24 giờ có bước tăng tải 1 giờ lớn nhất trên Zone 1 (phát hành 12:00 ngày 26/03/2017).}{fig:eda4}{Nhánh \texttt{demo-full} (\texttt{eda/eda\_ramp\_window.png}) hoặc \texttt{origin/EDA} (\texttt{eda\_4\_ramp\_window.png})}
+Loại trừ sự kiện chuyển tải 20--21/04, cửa sổ có bước nhảy 1 giờ lớn nhất của Zone 1 là giờ phát hành \textbf{12:00 Chủ nhật 26/03/2017}: tải tăng $+12{.}280$ trong khung $18{:}00\to 19{:}00$. Đối chứng ngày trước bắt kịp dốc tối (do tối 25/03 cũng tăng $+10{.}674$), nhưng lại \textbf{sai nặng nhất vào $08{:}00$ sáng Thứ Hai 27/03} (thấp hơn thực đo $6{.}177$) vì mang mức tải thấp sáng Chủ nhật áp sang sáng Thứ Hai. Đây là bằng chứng trực quan khẳng định tầm quan trọng của tải trễ 168 giờ (\texttt{week\_lag}) và đặc trưng thứ trong tuần.
+
+Bên cạnh đó, EDA cũng ghi nhận dấu ấn mùa vụ \textbf{tháng Ramadan và lễ Eid (27/05--26/06/2017)}: tỉ trọng tải đêm ($1\text{--}3\text{h}$) so với tải chiều ($16\text{--}17\text{h}$) tăng từ $0{,}77$ lên $1{,}04$, đẩy phụ tải lúc $0\text{--}3\text{h}$ sáng tăng $27\text{--}55\%$. Cả sự kiện chuyển tải 20--21/04 lẫn tháng Ramadan đều nằm trọn trong tập huấn luyện (trước 27/07), không chạm vào các tập kiểm định hay kiểm thử.
+
+\subsection{Phân tích thuộc tính thừa, nhiễu và quyết định xử lý}
+Dựa trên kiểm toán dữ liệu và EDA, các thuộc tính có vấn đề được đánh giá rõ ràng trước khi đưa vào tạo mẫu:
+\begin{enumerate}
+    \item \textbf{Cột siêu dữ liệu (\texttt{source\_line}, \texttt{event\_id}):} Bắt buộc loại bỏ khỏi tập đầu vào mô hình vì chỉ phục vụ kiểm toán truy vết; đưa vào mô hình sẽ gây rò rỉ thông tin nhân tạo.
+    \item \textbf{Bất thường 2 chế độ của biến \texttt{wind\_speed}:} Mặc dù được giữ trong bảng sạch \texttt{observations.parquet}, biến \texttt{wind\_speed} bộc lộ 4 rủi ro lớn nếu dùng làm đặc trưng dự báo:
+    \begin{itemize}
+        \item \textit{Phân bố nhảy bậc nhân tạo:} Trung vị theo tháng giữ quanh \textbf{$0{,}08$} ở tháng 1--6 và tháng 11--12, nhưng nhảy vọt gần 60 lần lên \textbf{$4{,}91$} suốt tháng 7--10 (kèm 6 đoạn cảm biến đứng yên $\ge 1$ giờ và thiếu đơn vị gốc), mang dáng dấp thay đổi cảm biến/hiệu chuẩn hơn là tốc độ gió tự nhiên.
+        \item \textit{Tương quan giả theo mùa:} Khoảng thời gian bậc cao ($4{,}91$) trùng khớp mùa nắng nóng tháng 7--10, dễ khiến mô hình học nhầm \texttt{wind\_speed} làm biến đánh dấu mùa hè và làm sai lệch đánh giá tác động thời tiết.
+        \item \textit{Dịch chuyển phân phối giữa Validation và Test:} Cả 3 fold validation (27/07--19/10) nằm trọn trong vùng bậc cao ($\sim 4{,}91$), còn phần lớn tập test (tháng 11--12) rơi về bậc thấp ($\sim 0{,}08$).
+        \item \textit{Tính thay thế vật lý:} Bốn biến thời tiết còn lại (\texttt{temperature}, \texttt{humidity}, \texttt{general\_diffuse}, \texttt{diffuse}) đã đại diện trực tiếp cho yếu tố nhiệt và bức xạ.
+    \end{itemize}
+    \item \textbf{Rủi ro ngoại suy của \texttt{year\_sin}, \texttt{year\_cos} trên dữ liệu 1 năm:} Do dữ liệu chỉ phủ năm 2017 và tập train kết thúc vào ngày 18/10, khoảng thời gian 19/10--30/12 trong tập test chưa từng xuất hiện ở tập huấn luyện. Các biến sin/cos theo ngày trong năm giúp cung cấp tọa độ thời gian theo mùa nhưng có thể khiến mô hình phi tuyến ngoại suy kém hơn mô hình tuyến tính điều chuẩn L2 ở cuối năm — hiện tượng này được kiểm chứng rõ trong kết quả thực nghiệm tại Phần 6.
+\end{enumerate}
+
+% ==================== PHẦN 4 ====================
+\section{Chia tập huấn luyện, kiểm định và kiểm thử cho chuỗi thời gian}
+
+\subsection{Vì sao không chia ngẫu nhiên đối với chuỗi thời gian?}
+Trong các bài toán bảng độc lập, chia ngẫu nhiên 80/20 là tiêu chuẩn phổ biến. Ngược lại, chuỗi phụ tải điện có độ tự tương quan rất lớn giữa các giờ kế tiếp. Nếu xáo trộn ngẫu nhiên các giờ phát hành, mô hình sẽ học được số đo tải lúc $14{:}00$ trong tập huấn luyện rồi quay lại dự đoán giờ $13{:}00$ cùng ngày trong tập kiểm thử. Sự rò rỉ tương lai này làm sai số thực nghiệm thấp giả tạo nhưng thất bại khi dự báo thời gian thực. Do đó, mọi phân chia phải giữ nguyên \textbf{trục thời gian một chiều từ quá khứ đến tương lai}.
+
+\subsection{Thiết kế hai tầng và cơ chế Embargo $\ge 24$ giờ}
+Trên lưới liên tục $8{.}736$ giờ tròn \texttt{HH:00} (\texttt{01/01/2017 00:00} $\to$ \texttt{30/12/2017 23:00}), hệ thống áp dụng quy trình chia tập 2 tầng:
+\begin{enumerate}
+    \item \textbf{Tầng 1 (80\% Phát triển / 20\% Kiểm thử cuối):} Lấy $6{.}988$ giờ đầu làm tập phát triển (EDA, chọn đặc trưng, tinh chỉnh siêu tham số và chọn mô hình) và khóa kín $1{.}748$ giờ cuối ($\approx 73$ ngày, bắt đầu từ \texttt{19/10/2017 04:00}) làm tập kiểm thử độc lập chỉ chấm một lần.
+    \item \textbf{Tầng 2 (3 fold kiểm định mở rộng -- Expanding Window CV):} Bên trong phần phát triển, tạo 3 lượt kiểm định trượt tiến về phía trước bằng \texttt{TimeSeriesSplit}, mỗi tập validation dài đúng \textbf{28 ngày ($672$ giờ)}, còn tập train mở rộng dần từ mốc \texttt{01/01/2017 00:00}. Việc đánh giá trên 3 cửa sổ liên tiếp giúp lựa chọn mô hình bền vững theo thời gian thay vì may rủi theo 1 đoạn cắt duy nhất.
+    \item \textbf{Khoảng đệm an toàn (Embargo $\ge 24$ giờ):} Một mẫu huấn luyện có giờ phát hành tại \texttt{train\_end} mang theo nhãn tương lai xa nhất ($h=24$) ở mốc $\text{train\_end} + 24\text{h}$. Để nhãn huấn luyện không chồng lấn sang đầu tập đánh giá, hệ thống ép buộc điều kiện:
+    \begin{equation}
+    \text{train\_end} + 24\text{ giờ} < \text{eval\_start}.
+    \end{equation}
+    Cụ thể tại tập Test: \texttt{origin\_time} cuối cùng của tập huấn luyện là \texttt{18/10/2017 03:00} (nhãn xa nhất ở $h=24$ là \texttt{19/10/2017 03:00}), còn giờ phát hành đầu tiên của tập kiểm thử là \texttt{19/10/2017 04:00} — cách biệt hoàn toàn, không trùng dù chỉ 1 mốc giờ đích.
+\end{enumerate}
+
+\subsection{Ranh giới thời gian chính xác của các khối chia tập}
+Bảng~\ref{tab:splits} liệt kê chính xác mốc thời gian của 3 fold Validation và tập Test. Khi chấm điểm từng khối, bộ đánh giá chỉ xét các cặp dự báo có $\text{target\_time} \le \text{eval\_end}$ để đảm bảo nhãn đánh giá không tràn qua ranh giới kết thúc khối.
+
+\begin{table}[H]
+\centering
+\caption{Ranh giới thời gian chính xác của 3 fold Validation và tập Test (Tetouan 2017)}
+\label{tab:splits}
+\small
+\begin{tabular}{llrlr}
+\toprule
+\textbf{Khối} & \textbf{Tập Train (\texttt{origin\_time})} & \textbf{Số giờ Train} & \textbf{Tập Đánh giá (\texttt{eval\_start} $\to$ \texttt{eval\_end})} & \textbf{Số giờ Eval} \\
+\midrule
+Fold 1 (Val) & \texttt{01/01 00:00} $\to$ \texttt{26/07 03:00} & $4{.}948$ & \texttt{27/07 04:00} $\to$ \texttt{24/08 03:00} & $672$ (28 ngày) \\
+Fold 2 (Val) & \texttt{01/01 00:00} $\to$ \texttt{23/08 03:00} & $5{.}620$ & \texttt{24/08 04:00} $\to$ \texttt{21/09 03:00} & $672$ (28 ngày) \\
+Fold 3 (Val) & \texttt{01/01 00:00} $\to$ \texttt{20/09 03:00} & $6{.}292$ & \texttt{21/09 04:00} $\to$ \texttt{19/10 03:00} & $672$ (28 ngày) \\
+Test (Cuối)  & \texttt{01/01 00:00} $\to$ \texttt{18/10 03:00} & $6{.}964$ & \texttt{19/10 04:00} $\to$ \texttt{30/12 23:00} & $1{.}748$ ($\approx 73$ ngày) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==================== PHẦN 5 ====================
+\section{Thiết kế đặc trưng đầu vào, mô hình hóa và tinh chỉnh tham số}
+
+\subsection{Xây dựng bộ đặc trưng nhân quả (\texttt{features.json})}
+Từ bảng quan sát 10 phút \texttt{observations.parquet}, hàm tạo mẫu dùng chung \texttt{build\_features(obs, origins, zone)} biến đổi chuỗi thời gian thành bảng đặc trưng cho từng cặp $(T, h)$ với $h \in \{1..24\}$. Mọi phép lấy độ trễ đều tra theo \textbf{mốc thời gian (\texttt{reindex})} thay vì dịch chỉ số hàng, đảm bảo chính xác tuyệt đối ngay cả khi dữ liệu có mốc thiếu. Bảng~\ref{tab:features} mô tả đầy đủ 20 đặc trưng nhân quả chia thành 2 nhóm: \texttt{base} (15 đặc trưng tải quá khứ \& lịch) và \texttt{weather} (5 đặc trưng thời tiết trễ 1 giờ).
+
+\begin{table}[H]
+\centering
+\caption{Danh sách 20 đặc trưng nhân quả chuẩn hóa cho cấu hình đầy đủ và cấu hình bỏ thời tiết}
+\label{tab:features}
+\small
+\begin{tabularx}{\linewidth}{llX}
+\toprule
+\textbf{Nhóm} & \textbf{Tên đặc trưng} & \textbf{Ý nghĩa và ràng buộc nhân quả} \\
+\midrule
+\multirow{7}{*}{\texttt{base}} 
+  & \texttt{load\_now}, \texttt{load\_lag1h}, \texttt{load\_lag2h} & Phụ tải của vùng tại $T$, $T-1\text{h}$ và $T-2\text{h}$ \\
+  & \texttt{load\_lag24h}, \texttt{load\_lag168h} & Phụ tải cùng giờ phát hành hôm trước ($T-24\text{h}$) và tuần trước ($T-168\text{h}$) \\
+  & \texttt{load\_mean24h}, \texttt{load\_max24h} & Trung bình và cực đại phụ tải trong 24 giờ gần nhất $[T-23\text{h}, T]$ \\
+  & \texttt{day\_lag}, \texttt{week\_lag} & Tải tại $(T+h-24\text{h})$ và $(T+h-168\text{h})$; luôn $\le T$ với mọi $h \in 1..24$; đồng thời làm mốc tính đối chứng \\
+  & \texttt{hour\_sin}, \texttt{hour\_cos} & Mã hóa chu kỳ giờ trong ngày của \texttt{target\_time} \\
+  & \texttt{weekday\_sin}, \texttt{weekday\_cos} & Mã hóa chu kỳ thứ trong tuần của \texttt{target\_time} \\
+  & \texttt{year\_sin}, \texttt{year\_cos} & Mã hóa chu kỳ ngày trong năm của \texttt{target\_time} \\
+\midrule
+\multirow{2}{*}{\texttt{weather}} 
+  & \texttt{temperature\_lag1h}, \texttt{humidity\_lag1h} & Nhiệt độ và độ ẩm quan sát tại $T-1\text{h}$ (độ trễ 1 giờ) \\
+  & \texttt{wind\_speed\_lag1h}, \texttt{general\_diffuse\_lag1h}, \texttt{diffuse\_lag1h} & Tốc độ gió và hai thành phần bức xạ quan sát tại $T-1\text{h}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Chiến lược dự báo trực tiếp và thiết kế đầu vào riêng từng mô hình}
+Hệ thống áp dụng chiến lược \textbf{dự báo trực tiếp từng bước (\textit{Direct Multi-step Forecasting})}: với mỗi thuật toán, huấn luyện \textbf{24 mô hình riêng biệt} cho $h = 1, 2, \dots, 24$. Cách tiếp cận này tránh hiện tượng sai số tích lũy qua từng bước như dự báo cuốn chiếu (\textit{recursive}), cho phép mỗi bước $h$ tự học trọng số tối ưu (ví dụ $h=1$ bám sát \texttt{load\_now}, còn $h=24$ bám sát \texttt{day\_lag} và \texttt{week\_lag}).
+
+Vì đặc tính toán học của các họ thuật toán khác nhau, nhóm thiết kế \textbf{luồng đầu vào và tiền xử lý riêng cho từng mô hình}, tuân thủ nguyên tắc \textbf{mọi bộ chuẩn hóa (\texttt{StandardScaler}) chỉ được \texttt{fit} trên tập \texttt{train} của từng fold và từng horizon}:
+
+\begin{itemize}
+    \item \textbf{Họ tuyến tính \texttt{Ridge} (\texttt{ridge} và \texttt{ridge\_no\_weather}):}
+    \begin{itemize}
+        \item \textit{Đầu vào riêng:} \texttt{ridge} nhận đủ $20$ cột ($\text{base} + \text{weather}$); \texttt{ridge\_no\_weather} chỉ nhận $15$ cột $\text{base}$ nhằm cô lập hoàn toàn ảnh hưởng của dữ liệu thời tiết.
+        \item \textit{Chuẩn hóa:} Bọc trong \texttt{Pipeline(StandardScaler() -> Ridge)}. Vì thành phần phạt L2 ($\alpha \|\mathbf{w}\|_2^2$) phụ thuộc vào độ lớn trọng số, chuẩn hóa $\mathbf{X}$ về trung bình $0$, độ lệch chuẩn $1$ giúp điều chuẩn công bằng giữa biến tải (hàng chục nghìn) và biến sin/cos (trong $[-1, 1]$).
+    \end{itemize}
+    \item \textbf{Máy vector hỗ trợ \texttt{SVR} (Kernel RBF):}
+    \begin{itemize}
+        \item \textit{Đầu vào riêng:} Dùng đủ $20$ cột ($\text{base} + \text{weather}$).
+        \item \textit{Chuẩn hóa kép $\mathbf{X}$ và $y$:} Kernel RBF đo khoảng cách Euclidean trong không gian đặc trưng, còn biên không nhạy $\epsilon$ tính trực tiếp trên biến mục tiêu $y$ (dao động hàng chục nghìn). Do đó mô hình được bọc trong \texttt{TransformedTargetRegressor} để chuẩn hóa \texttt{StandardScaler()} cho \textbf{cả $\mathbf{X}$ lẫn $y$} chỉ trên tập train.
+    \end{itemize}
+    \item \textbf{Rừng ngẫu nhiên \texttt{Random Forest}:}
+    \begin{itemize}
+        \item \textit{Đầu vào riêng:} Dùng đủ $20$ cột ($\text{base} + \text{weather}$) ở \textbf{thang đo gốc không qua \texttt{StandardScaler}}, vì cây quyết định chia ngưỡng theo từng biến đơn lẻ và bất biến với phép co giãn tuyến tính.
+    \end{itemize}
+    \item \textbf{Hai đối chứng cơ sở (\texttt{day\_prior}, \texttt{week\_prior}):} Không qua huấn luyện; xuất trực tiếp giá trị \texttt{day\_lag} (tải cùng giờ hôm trước) và \texttt{week\_lag} (tải cùng giờ tuần trước).
+\end{itemize}
+
+\subsection{Tinh chỉnh tham số và lựa chọn mô hình trên Validation}
+Trên 3 fold validation của phần phát triển (với hạt giống cố định \texttt{seed = 42}), nhóm quét lưới siêu tham số cho từng thuật toán và từng khu vực:
+\begin{itemize}
+    \item \textbf{Ridge:} $\alpha \in \{0{,}1,\; 1{,}0,\; 10{,}0,\; 100{,}0\}$.
+    \item \textbf{Random Forest:} \texttt{n\_estimators} $= 24$, \texttt{max\_depth} $\in \{8, 14\}$, \texttt{min\_samples\_leaf} $\in \{2, 6\}$, \texttt{max\_features} $= 0{,}7$, \texttt{max\_samples} $= 0{,}8$.
+    \item \textbf{SVR (RBF):} $(C, \epsilon, \gamma) \in \{(1{,}0;\; 0{,}1;\; \text{scale}),\; (3{,}0;\; 0{,}05;\; 0{,}03),\; (5{,}0;\; 0{,}08;\; 0{,}05)\}$.
+\end{itemize}
+
+Bảng~\ref{tab:selection} tổng hợp cấu hình tối ưu của từng mô hình và kết quả MAPE trung bình 3 fold validation trên cả 3 khu vực. Vì \texttt{Ridge} đạt độ chính xác hàng đầu (tốt nhất ở Zone 2, Zone 3 và bám sát 0,016 điểm \% với Random Forest ở Zone 1) trong khi thời gian huấn luyện chỉ $\sim 0{,}4\text{ giây}$ (nhanh hơn 25--250 lần so với Random Forest và SVR), \textbf{\texttt{Ridge} được lựa chọn làm mô hình chính thức cho cả 3 vùng} trước khi mở khóa tập Test.
+
+\begin{table}[H]
+\centering
+\caption{Cấu hình tham số tối ưu và MAPE trung bình trên 3 fold Validation cho 3 vùng}
+\label{tab:selection}
+\small
+\begin{tabularx}{\linewidth}{llXrr}
+\toprule
+\textbf{Vùng} & \textbf{Mô hình} & \textbf{Tham số tốt nhất trên Validation} & \textbf{Val MAPE (\%)} & \textbf{Thời gian (s)} \\
+\midrule
+\multirow{4}{*}{Zone 1} 
+  & \texttt{ridge} (chọn) & $\alpha = 100{,}0$ & $3{,}540$ & $0{,}42$ \\
+  & \texttt{ridge\_no\_weather} & $\alpha = 100{,}0$ & $3{,}535$ & $0{,}40$ \\
+  & \texttt{random\_forest} & \texttt{n\_estimators=24, max\_depth=8, min\_samples\_leaf=2} & $3{,}524$ & $11{,}90$ \\
+  & \texttt{svr} & $C=1{,}0,\; \epsilon=0{,}1,\; \gamma=\text{scale}$ & $4{,}229$ & $62{,}01$ \\
+\midrule
+\multirow{4}{*}{Zone 2} 
+  & \texttt{ridge} (chọn) & $\alpha = 100{,}0$ & $\mathbf{5{,}516}$ & $0{,}43$ \\
+  & \texttt{ridge\_no\_weather} & $\alpha = 100{,}0$ & $5{,}547$ & $0{,}37$ \\
+  & \texttt{random\_forest} & \texttt{n\_estimators=24, max\_depth=14, min\_samples\_leaf=6} & $5{,}714$ & $13{,}12$ \\
+  & \texttt{svr} & $C=1{,}0,\; \epsilon=0{,}1,\; \gamma=\text{scale}$ & $5{,}720$ & $66{,}16$ \\
+\midrule
+\multirow{4}{*}{Zone 3} 
+  & \texttt{ridge} (chọn) & $\alpha = 0{,}1$ & $5{,}519$ & $0{,}46$ \\
+  & \texttt{ridge\_no\_weather} & $\alpha = 0{,}1$ & $\mathbf{5{,}491}$ & $0{,}43$ \\
+  & \texttt{random\_forest} & \texttt{n\_estimators=24, max\_depth=8, min\_samples\_leaf=6} & $6{,}150$ & $11{,}05$ \\
+  & \texttt{svr} & $C=3{,}0,\; \epsilon=0{,}05,\; \gamma=0{,}03$ & $12{,}175$ & $113{,}98$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================== PHẦN 6 ====================
+\section{Thang đo đánh giá và kết quả thực nghiệm}
+
+\subsection{Hệ thống thang đo đánh giá và ý nghĩa}
+Toàn bộ mô hình và hai đối chứng được chấm công bằng trên \textbf{cùng tập cặp giờ chung (\textit{common pairs})} — tức chỉ tính điểm trên các cặp $(T, h)$ mà tất cả mô hình đều có giá trị hợp lệ hữu hạn, ngăn chặn việc bỏ qua các giờ khó để làm đẹp điểm. Hệ thống sử dụng 2 nhóm thang đo:
+
+\begin{enumerate}
+    \item \textbf{Nhóm thang đo toàn cục (Overall & theo Horizon):}
+    \begin{itemize}
+        \item \textbf{MAE} $= \frac{1}{N}\sum |\hat{y}_i - y_i|$: sai số tuyệt đối trung bình theo đơn vị công suất nguồn, phản ánh độ lệch trung bình mỗi giờ.
+        \item \textbf{RMSE} $= \sqrt{\frac{1}{N}\sum (\hat{y}_i - y_i)^2}$: căn sai số bình phương trung bình; do bình phương sai số nên phạt rất nặng các ca lệch lớn bất thường.
+        \item \textbf{MAPE (\%)} $= \frac{100\%}{N}\sum \frac{|\hat{y}_i - y_i|}{y_i}$: sai số phần trăm tuyệt đối trung bình, giúp so sánh công bằng giữa các vùng có quy mô tải khác nhau (an toàn vì mọi $y_i > 0$).
+        \item \textbf{Mean Signed Error (MSE/MBE)} $= \frac{1}{N}\sum (\hat{y}_i - y_i)$ và \textbf{Under-prediction rate}: cho biết mô hình có xu hướng dự báo thừa ($> 0$) hay thiếu ($< 0$) và tỷ lệ số giờ dự báo thấp hơn thực tế.
+        \item \textbf{Coverage}: tỷ lệ cặp giờ chung được chấm trên tổng số cặp theo lịch trình, chứng minh độ bao phủ đầy đủ của kết quả.
+    \end{itemize}
+    \item \textbf{Nhóm thang đo giờ quan trọng (Critical Hours):}
+    \begin{itemize}
+        \item \textbf{Giờ đỉnh cửa sổ 24h (\textit{Peak Hour}):} Với mỗi cửa sổ phát hành $T$ đủ 24 bước, đánh giá sai số tuyệt đối tại đúng đỉnh thực tế (\texttt{Peak MAE}), thiên lệch có dấu tại đỉnh, tỷ lệ thiếu đỉnh và độ lệch giờ đỉnh trung bình (\texttt{Peak Timing Error}, tính bằng giờ).
+        \item \textbf{Giờ tăng tải mạnh (\textit{Ramp Hour} $\ge Q_{95}$):} Xác định ngưỡng phân vị thứ 95 của mức tăng phụ tải dương trong 1 giờ ($\Delta y_t = y_t - y_{t-1} > 0$) \textbf{tính riêng trên tập huấn luyện} (ngưỡng trên Test: Zone 1 $= 8{.}772{,}34$, Zone 2 $= 5{.}007{,}76$, Zone 3 $= 6{.}278{,}87$), rồi chấm \texttt{MAE}, sai số có dấu và tỷ lệ dự báo thiếu trên các giờ vượt ngưỡng thuộc tập đánh giá.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Kết quả tổng thể trên tập Kiểm thử độc lập (Zone 1, Zone 2, Zone 3)}
+Trên tập kiểm thử (\texttt{19/10/2017 04:00} $\to$ \texttt{30/12/2017 23:00}), tổng số cặp kỳ vọng là $41{.}952$ ($1{.}748$ giờ $\times 24$). Sau khi áp dụng ràng buộc biên $\text{target\_time} \le \text{eval\_end}$, cả 3 khu vực đều đạt đúng \textbf{$41{.}376$ cặp giờ chung} ($1{.}724$ cửa sổ đủ 24 giờ, \textbf{coverage = $98{,}63\%$}). Bảng~\ref{tab:test_all_zones} và Hình~\ref{fig:zones} tổng hợp kết quả toàn diện trên tập Test.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả đánh giá tổng thể trên tập Test cho cả 3 vùng ($N = 41{.}376$, Coverage $= 98{,}63\%$)}
+\label{tab:test_all_zones}
+\small
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Vùng} & \textbf{Mô hình / Đối chứng} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAPE (\%)} & \textbf{Sai lệch (MSE)} & \textbf{Thiếu (\%)} \\
+\midrule
+\multirow{6}{*}{Zone 1} 
+  & \texttt{ridge\_no\_weather} & $\mathbf{913{,}84}$ & $\mathbf{1{.}199{,}30}$ & $\mathbf{3{,}261}$ & $+543{,}89$ & $25{,}1$ \\
+  & \texttt{ridge} (chọn) & $919{,}85$ & $1{.}207{,}37$ & $3{,}273$ & $+529{,}57$ & $26{,}3$ \\
+  & \texttt{random\_forest} & $1{.}038{,}65$ & $1{.}385{,}18$ & $3{,}677$ & $+645{,}44$ & $28{,}5$ \\
+  & \texttt{svr} & $1{.}515{,}68$ & $1{.}914{,}57$ & $5{,}433$ & $+1{.}340{,}11$ & $14{,}8$ \\
+  & \texttt{day\_prior} (đối chứng) & $1{.}000{,}02$ & $1{.}482{,}68$ & $3{,}461$ & $+69{,}92$ & $45{,}5$ \\
+  & \texttt{week\_prior} (đối chứng) & $1{.}114{,}41$ & $1{.}556{,}00$ & $3{,}851$ & $+454{,}13$ & $40{,}1$ \\
+\midrule
+\multirow{6}{*}{Zone 2} 
+  & \texttt{ridge\_no\_weather} & $\mathbf{888{,}33}$ & $\mathbf{1{.}205{,}30}$ & $\mathbf{3{,}904}$ & $-345{,}03$ & $62{,}2$ \\
+  & \texttt{random\_forest} & $912{,}42$ & $1{.}269{,}67$ & $3{,}938$ & $-314{,}41$ & $61{,}0$ \\
+  & \texttt{ridge} (chọn) & $913{,}23$ & $1{.}232{,}98$ & $4{,}012$ & $-364{,}29$ & $62{,}5$ \\
+  & \texttt{svr} & $1{.}797{,}55$ & $2{.}307{,}54$ & $7{,}196$ & $-1{.}594{,}93$ & $84{,}7$ \\
+  & \texttt{day\_prior} (đối chứng) & $1{.}182{,}04$ & $1{.}773{,}20$ & $5{,}378$ & $-35{,}86$ & $50{,}2$ \\
+  & \texttt{week\_prior} (đối chứng) & $1{.}096{,}44$ & $1{.}568{,}36$ & $4{,}809$ & $-280{,}03$ & $55{,}1$ \\
+\midrule
+\multirow{6}{*}{Zone 3} 
+  & \texttt{ridge\_no\_weather} & $\mathbf{652{,}70}$ & $1{.}128{,}58$ & $\mathbf{5{,}407}$ & $-77{,}16$ & $56{,}9$ \\
+  & \texttt{ridge} (chọn) & $653{,}63$ & $\mathbf{1{.}125{,}61}$ & $5{,}416$ & $-86{,}52$ & $57{,}3$ \\
+  & \texttt{random\_forest} & $922{,}45$ & $1{.}358{,}89$ & $8{,}511$ & $+407{,}17$ & $32{,}0$ \\
+  & \texttt{svr} & $1{.}792{,}38$ & $2{.}157{,}10$ & $16{,}090$ & $+1{.}405{,}14$ & $14{,}4$ \\
+  & \texttt{day\_prior} (đối chứng) & $683{,}46$ & $1{.}229{,}27$ & $5{,}697$ & $+33{,}66$ & $50{,}3$ \\
+  & \texttt{week\_prior} (đối chứng) & $1{.}200{,}25$ & $1{.}972{,}81$ & $9{,}997$ & $+210{,}08$ & $41{,}5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\SafeFigure{zones_comparison.png}{So sánh MAPE trên tập Test giữa các mô hình và đối chứng trên cả 3 vùng.}{fig:zones}{Nhánh \texttt{origin/demo-full} tại \texttt{reports/tetouan/zones\_comparison.png}}
+
+Kết quả trên Bảng~\ref{tab:test_all_zones} khẳng định câu trả lời cho câu hỏi nghiên cứu thứ nhất: \textbf{\texttt{Ridge} đánh bại cả hai đối chứng \texttt{day\_prior} và \texttt{week\_prior} trên toàn bộ 3 khu vực}. Mức cải thiện rõ rệt nhất ở \textbf{Zone 2}, nơi \texttt{Ridge} giảm MAPE từ $5{,}378\%$ (\texttt{day\_prior}) và $4{,}809\%$ (\texttt{week\_prior}) xuống còn $4{,}012\%$ (và $3{,}904\%$ khi bỏ thời tiết). Ở chiều ngược lại, \texttt{SVR} và \texttt{Random Forest} suy giảm mạnh ở Zone 3 (MAPE lần lượt $16{,}090\%$ và $8{,}511\%$) vì nhạy cảm với sự dịch chuyển mức tải mùa hè $\to$ mùa đông cuối năm (khi đỉnh nóng tháng 7 cao tới $47{.}598$ còn cuối năm tải nền hạ thấp).
+
+\subsection{Diễn biến sai số theo từng bước dự báo ($h = 1 \dots 24$) trên Zone 1}
+Bảng~\ref{tab:horizons} và Hình~\ref{fig:horizons} minh họa sự thay đổi sai số theo độ xa bước dự báo trên tập Test Zone 1. Ở bước gần nhất ($h=1$), \texttt{Ridge} đạt \textbf{MAPE = $1{,}837\%$} (\texttt{MAE = $527{,}33$}), giảm gần một nửa sai số so với \texttt{day\_prior} ($3{,}454\%$). Sai số tăng dần đến khoảng $h=12\text{--}18$ ($3{,}55\% \text{--} 3{,}66\%$) do ảnh hưởng của thông tin phụ tải $T$ mờ dần và nhiều bước rơi vào khung cao điểm buổi tối, trước khi hồi nhẹ về $3{,}312\%$ tại $h=24$ nhờ tính tuần hoàn 24 giờ.
+
+\begin{table}[H]
+\centering
+\caption{Sai số MAPE (\%) theo các bước dự báo tiêu biểu trên tập Test Zone 1}
+\label{tab:horizons}
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Mô hình} & \textbf{$h=1$} & \textbf{$h=6$} & \textbf{$h=12$} & \textbf{$h=18$} & \textbf{$h=24$} \\
+\midrule
+\texttt{ridge} & $1{,}837$ & $3{,}123$ & $3{,}552$ & $3{,}657$ & $3{,}312$ \\
+\texttt{ridge\_no\_weather} & $1{,}817$ & $3{,}119$ & $3{,}551$ & $3{,}623$ & $3{,}302$ \\
+\texttt{random\_forest} & $2{,}701$ & $3{,}600$ & $4{,}032$ & $3{,}737$ & $3{,}161$ \\
+\texttt{svr} & $2{,}506$ & $4{,}422$ & $6{,}555$ & $6{,}778$ & $5{,}406$ \\
+\texttt{day\_prior} & $3{,}454$ & $3{,}453$ & $3{,}463$ & $3{,}469$ & $3{,}469$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\SafeFigure{horizons.png}{Diễn biến sai số MAPE theo 24 bước dự báo trên tập Test Zone 1.}{fig:horizons}{Nhánh \texttt{origin/demo-full} tại \texttt{reports/tetouan/horizons.png}}
+
+\subsection{Thí nghiệm tác động của thời tiết (Weather Ablation) trên 3 vùng}
+Bảng~\ref{tab:weather_ablation} và Hình~\ref{fig:weather} đối chiếu trực tiếp \texttt{ridge} (có 5 biến thời tiết trễ 1h) và \texttt{ridge\_no\_weather} (chỉ dùng 15 đặc trưng \texttt{base}).
+
+\begin{table}[H]
+\centering
+\caption{So sánh \texttt{ridge} (có thời tiết) và \texttt{ridge\_no\_weather} (bỏ thời tiết) trên tập Test 3 vùng}
+\label{tab:weather_ablation}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+\textbf{Vùng} & \textbf{Tập / Fold} & \textbf{MAPE có TT (\%)} & \textbf{MAPE bỏ TT (\%)} & \textbf{$\Delta$ MAPE (đ.\%)} & \textbf{$\Delta$ MAE} \\
+\midrule
+Zone 1 & Validation (TB 3 fold) & $3{,}541$ & $3{,}536$ & $+0{,}005$ & $+1{,}94$ \\
+Zone 1 & Test ($N = 41{.}376$) & $3{,}273$ & $3{,}261$ & $+0{,}012$ & $+6{,}01$ \\
+\midrule
+Zone 2 & Validation (TB 3 fold) & $5{,}506$ & $5{,}537$ & $-0{,}030$ & $-5{,}25$ \\
+Zone 2 & Test ($N = 41{.}376$) & $4{,}012$ & $3{,}904$ & $+0{,}108$ & $+24{,}89$ \\
+\midrule
+Zone 3 & Validation (TB 3 fold) & $5{,}519$ & $5{,}491$ & $+0{,}029$ & $+3{,}00$ \\
+Zone 3 & Test ($N = 41{.}376$) & $5{,}416$ & $5{,}407$ & $+0{,}009$ & $+0{,}93$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\SafeFigure{weather.png}{Ảnh hưởng của dữ liệu thời tiết trễ 1 giờ trên các vùng và các fold.}{fig:weather}{Nhánh \texttt{origin/demo-full} tại \texttt{reports/tetouan/weather.png}}
+
+Trả lời câu hỏi nghiên cứu thứ hai: \textbf{trong điều kiện chỉ dùng thời tiết quan sát trễ 1 giờ tại $T-1\text{h}$, biến thời tiết không làm giảm mà tăng nhẹ sai số trên tập Test ở cả 3 vùng} ($\Delta\text{MAPE}$ lần lượt $+0{,}012$, $+0{,}108$ và $+0{,}009$ điểm phần trăm; riêng Zone 2 trên các fold validation mùa nóng thời tiết giảm nhẹ $-0{,}030$ điểm \%). Ba nguyên nhân kỹ thuật giải thích nhất quán hiện tượng này khớp với EDA ở Phần 3:
+\begin{enumerate}
+    \item Thông tin thời tiết tại $T-1\text{h}$ là giá trị tĩnh duy nhất dùng chung cho cả 24 bước tương lai $T+1 \dots T+24$, không mang thông tin dự báo diễn biến thời tiết tại đúng giờ đích.
+    \item Quan hệ nhiệt độ -- tải điện mang tính phi tuyến gắt theo ngưỡng $22^\circ\text{C}$, khiến biến nhiệt độ tuyến tính bậc 1 khó phát huy tác dụng trên \texttt{Ridge}.
+    \item Cảm biến \texttt{wind\_speed} thay đổi bậc đo từ $\sim 4{,}91$ (mùa nóng/validation) xuống $\sim 0{,}08$ (cuối năm/test), đưa nhiễu dịch chuyển phân phối vào bộ trọng số.
+\end{enumerate}
+
+\subsection{Đánh giá giờ đỉnh 24h, giờ tăng tải mạnh $\ge Q_{95}$ và ca minh họa}
+Bảng~\ref{tab:critical} tổng hợp hành vi dự báo của \texttt{Ridge} so với đối chứng \texttt{day\_prior} tại hai tình huống rủi ro nhất trên lưới điện: \textbf{giờ đỉnh cửa sổ 24 giờ} ($1{.}724$ cửa sổ) và \textbf{giờ tăng tải mạnh $\ge Q_{95}$} (Zone 1: $19$ giờ/$446$ cặp; Zone 2: $72$ giờ/$1{.}700$ cặp; Zone 3: $5$ giờ/$110$ cặp). Hình~\ref{fig:critical} trực quan hóa kết quả so sánh này.
+
+\begin{table}[H]
+\centering
+\caption{Đánh giá tại giờ đỉnh 24h và giờ tăng tải mạnh $\ge Q_{95}$ trên tập Test 3 vùng}
+\label{tab:critical}
+\small
+\begin{tabular}{llrrrr}
+\toprule
+\textbf{Vùng & Tình huống} & \textbf{Mô hình} & \textbf{MAE} & \textbf{Sai lệch có dấu} & \textbf{Tỉ lệ thiếu (\%)} & \textbf{Lệch giờ đỉnh (h)} \\
+\midrule
+Zone 1 · Đỉnh 24h & \texttt{ridge} & $\mathbf{827{,}82}$ & $+164{,}04$ & $43{,}7$ & $\mathbf{0{,}96}$ \\
+Zone 1 · Đỉnh 24h & \texttt{day\_prior} & $1{.}094{,}46$ & $-188{,}60$ & $55{,}5$ & $1{,}60$ \\
+Zone 1 · Tăng mạnh ($Q_{95}=8{.}772$) & \texttt{ridge} & $\mathbf{1{.}312{,}52}$ & $+460{,}83$ & $35{,}7$ & -- \\
+Zone 1 · Tăng mạnh ($Q_{95}=8{.}772$) & \texttt{day\_prior} & $1{.}784{,}92$ & $+123{,}19$ & $53{,}8$ & -- \\
+\midrule
+Zone 2 · Đỉnh 24h & \texttt{ridge} & $\mathbf{1{.}240{,}72}$ & $-1{.}085{,}08$ & $85{,}6$ & $\mathbf{1{,}07}$ \\
+Zone 2 · Đỉnh 24h & \texttt{day\_prior} & $1{.}305{,}86$ & $-330{,}47$ & $50{,}9$ & $1{,}60$ \\
+Zone 2 · Tăng mạnh ($Q_{95}=5{.}008$) & \texttt{ridge} & $\mathbf{1{.}261{,}96}$ & $-1{.}036{,}82$ & $83{,}1$ & -- \\
+Zone 2 · Tăng mạnh ($Q_{95}=5{.}008$) & \texttt{day\_prior} & $1{.}508{,}46$ & $-169{,}12$ & $48{,}0$ & -- \\
+\midrule
+Zone 3 · Đỉnh 24h & \texttt{ridge} & $709{,}14$ & $-422{,}74$ & $71{,}8$ & $\mathbf{1{,}89}$ \\
+Zone 3 · Đỉnh 24h & \texttt{day\_prior} & $\mathbf{678{,}96}$ & $-364{,}72$ & $69{,}8$ & $2{,}22$ \\
+Zone 3 · Tăng mạnh ($Q_{95}=6{.}279$) & \texttt{ridge} & $\mathbf{2{.}385{,}66}$ & $-2{.}008{,}31$ & $68{,}2$ & -- \\
+Zone 3 · Tăng mạnh ($Q_{95}=6{.}279$) & \texttt{day\_prior} & $2{.}648{,}66$ & $-2{.}006{,}50$ & $65{,}5$ & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\SafeFigure{critical_hours.png}{So sánh sai số giờ đỉnh 24h và giờ tăng tải mạnh $\ge Q_{95}$ trên 3 vùng.}{fig:critical}{Nhánh \texttt{origin/demo-full} tại \texttt{reports/tetouan/critical\_hours.png}}
+
+Trả lời câu hỏi nghiên cứu thứ ba: tại \textbf{Zone 1}, \texttt{Ridge} dự báo rất tốt cả đỉnh ($827{,}82$ MAE, lệch thời điểm đỉnh dưới $1$ giờ) lẫn giờ tăng mạnh ($1{.}312{,}52$ MAE). Tuy nhiên ở \textbf{Zone 2 và Zone 3}, dù MAE và sai số thời điểm đỉnh vẫn tốt hơn \texttt{day\_prior} (trừ Peak MAE Zone 3 chênh nhẹ $30$ đơn vị), \texttt{Ridge} bộc lộ \textbf{xu hướng dự báo thiếu rõ rệt tại đỉnh} (Zone 2 thiếu trung bình $-1{.}085{,}08$ ở $85{,}6\%$ cửa sổ; Zone 3 thiếu $-422{,}74$ ở $71{,}8\%$ cửa sổ; và ở giờ tăng mạnh Zone 3 thiếu trung bình $-2{.}008{,}31$). Hai ca minh họa thực tế trên tập Test Zone 1 (Bảng~\ref{tab:case_studies}) cho thấy cụ thể mức độ bám đỉnh ở bước xa $h=24$:
+
+\begin{table}[H]
+\centering
+\caption{Hai ca minh họa cụ thể trên tập Test Zone 1 (bước xa $h = 24$)}
+\label{tab:case_studies}
+\small
+\begin{tabularx}{\linewidth}{l l r r r r X}
+\toprule
+\textbf{Loại ca} & \textbf{Phát hành $\to$ Đích} & \textbf{Thực đo} & \textbf{\texttt{Ridge}} & \textbf{\texttt{day\_prior}} & \textbf{Sai số Ridge} & \textbf{Ghi chú tình huống} \\
+\midrule
+Giờ đỉnh & \texttt{22/10 19:00} $\to$ \texttt{23/10 19:00} & $46{.}451{,}8$ & $45{.}137{,}6$ & $44{.}296{,}5$ & $-1{.}314{,}3$ & Ridge sát đỉnh hơn \texttt{day\_prior} ($-2{.}155{,}3$) \\
+Tăng mạnh & \texttt{23/10 18:00} $\to$ \texttt{24/10 18:00} & $45{.}903{,}5$ & $44{.}729{,}8$ & $45{.}620{,}0$ & $-1{.}173{,}8$ & Tải nhảy $+11{.}740{,}6$ chỉ trong 1 giờ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Kiểm chứng tái lập, hiệu năng tính toán và Demo 24 giờ}
+Hệ thống trải qua kiểm định kỹ thuật toàn diện trước khi xuất kết quả cuối cùng:
+\begin{itemize}
+    \item \textbf{Kiểm chứng nhân quả:} Thay đổi toàn bộ giá trị tương lai sau giờ phát hành mẫu \texttt{2017-11-24 07:00} cho kết quả dự báo của đủ $24/24$ bước \textbf{bất biến tuyệt đối} (\texttt{future\_mutation\_invariant = True}).
+    \item \textbf{Kiểm chứng nạp lại mô hình (\texttt{.joblib}):} Sai lệch lớn nhất khi dự báo lại từ tệp mô hình lưu đĩa so với lúc huấn luyện ở Zone 1 đều nhỏ hơn $10^{-10}$ (\texttt{Ridge}: $7{,}28 \times 10^{-12}$, \texttt{Random Forest}: $1{,}09 \times 10^{-11}$, \texttt{SVR}: $8{,}00 \times 10^{-11}$).
+    \item \textbf{Hiệu năng tính toán (Zone 1):} Đọc và chia mẫu mất $0{,}07\text{ s}$ ($284\text{ MB}$ RAM); toàn bộ quá trình tinh chỉnh, huấn luyện và suy luận mất $179{,}55\text{ s}$ (đỉnh RAM $481{,}88\text{ MB}$); chấm điểm $2{,}92\text{ s}$ và kiểm chứng $2{,}57\text{ s}$.
+    \item \textbf{Demo dự báo 24 giờ:} Giao diện Streamlit (\texttt{app/tetouan\_demo.py}) cho phép chọn khu vực (\texttt{zone1/2/3}), chọn ngày giờ phát hành trong tập kiểm thử và mô hình đã lưu để vẽ trực tiếp đường dự báo 24 giờ chồng lên thực đo và đối chứng ngày trước (Hình~\ref{fig:demo}).
+\end{itemize}
+
+\SafeFigure{demo.png}{Minh họa dự báo 24 giờ so với thực đo và đối chứng ngày trước trên tập Test Zone 1.}{fig:demo}{Nhánh \texttt{origin/demo-full} tại \texttt{reports/tetouan/demo.png}}
+
+% ==================== PHẦN 7 ====================
+\section{Kết luận, hạn chế và hướng phát triển}
+
+\subsection{Kết luận chính}
+Đồ án đã hoàn thiện quy trình dự báo phụ tải điện đa bước 24 giờ cho thành phố Tetouan từ kiểm toán dữ liệu, khai phá EDA, chia tập chống rò rỉ đến huấn luyện và đánh giá đa chiều trên cả 3 khu vực:
+\begin{enumerate}
+    \item \textbf{Mô hình học máy vượt đối chứng trên toàn bộ 3 vùng:} \texttt{Ridge} (với \texttt{StandardScaler} chỉ \texttt{fit} trong tập train và 24 bộ ước lượng trực tiếp) đạt \texttt{MAPE} tập Test là \textbf{$3{,}273\%$ (Zone 1)}, \textbf{$4{,}012\%$ (Zone 2)} và \textbf{$5{,}416\%$ (Zone 3)}, vượt trội rõ rệt so với \texttt{day\_prior} ($3{,}461\%$, $5{,}378\%$, $5{,}697\%$) và \texttt{week\_prior} ($3{,}851\%$, $4{,}809\%$, $9{,}997\%$), đồng thời nhanh và ổn định hơn hẳn \texttt{Random Forest} và \texttt{SVR}.
+    \item \textbf{Tác động thực tế của biến thời tiết trễ 1h:} Khi giữ nguyên dạng tuyến tính thô và không có dự báo thời tiết tương lai, việc đưa 5 biến thời tiết vào \texttt{Ridge} không giúp giảm sai số chung trên tập Test (tăng nhẹ $+0{,}009$ đến $+0{,}108$ điểm \% MAPE). Kết quả này khớp hoàn toàn với phân tích EDA về ngưỡng phi tuyến nhiệt độ $22^\circ\text{C}$ và nhiễu nhảy bậc của \texttt{wind\_speed}.
+    \item \textbf{Năng lực bám đỉnh và giờ tăng mạnh:} Trên Zone 1, \texttt{Ridge} đạt \texttt{Peak MAE = $827{,}82$} (giảm $24{,}4\%$ so với \texttt{day\_prior}) và lệch giờ đỉnh dưới $1$ giờ; trên Zone 2 và Zone 3, mô hình vẫn giữ độ lệch thời điểm đỉnh tốt hơn đối chứng nhưng có thiên lệch dự báo thiếu biên độ đỉnh vào mùa cuối năm.
+\end{enumerate}
+
+\subsection{Hạn chế của nghiên cứu}
+\begin{itemize}
+    \item \textbf{Dữ liệu chỉ kéo dài 1 năm (2017):} Mỗi mùa, đợt nắng nóng và kỳ lễ Ramadan chỉ xuất hiện 1 lần, làm hạn chế khả năng học chu kỳ năm (\texttt{year\_sin/cos}) và chưa kiểm chứng được tính lặp lại đa năm.
+    \item \textbf{Thiếu siêu dữ liệu vật lý từ nguồn:} Bộ UCI không công bố đơn vị đo chính thức, múi giờ tuyệt đối và chưa làm rõ giá trị 10 phút là tức thời hay trung bình khoảng đo.
+    \item \textbf{Chỉ sử dụng thời tiết quan sát trễ 1 giờ:} Do giả định không có dự báo thời tiết (NWP) cho $T+1 \dots T+24$, các biến khí tượng chưa phát huy hết vai trò ở các bước xa vào những ngày đổi thời tiết đột ngột.
+    \item \textbf{Thiên lệch thiếu ở giờ đỉnh Zone 2 và Zone 3:} Tập Test rơi vào tháng 10--12 với mức tải nền thấp hơn mùa hè trong khi hàm mất mát L2 của \texttt{Ridge} kéo dự báo về mức trung bình, dẫn tới tỷ lệ dự báo thiếu đỉnh cao ($71{,}8\%\text{--}85{,}6\%$).
+\end{itemize}
+
+\subsection{Hướng phát triển}
+\begin{enumerate}
+    \item \textbf{Tinh chỉnh bộ đặc trưng theo kết quả EDA:} Loại bỏ chính thức biến \texttt{wind\_speed\_lag1h} bị lỗi 2 bậc, bổ sung biến bản lề $\max(0, \text{temperature} - 22)$ để mô hình tuyến tính bắt được độ dốc điều hòa trên $22^\circ\text{C}$, và thêm cờ tách biệt \texttt{is\_sunday}.
+    \item \textbf{Thử nghiệm mô hình kháng ngoại lai và kiểm thử nhiễu cảm biến:} Đưa vào \texttt{HuberRegressor} hoặc hồi quy phân vị (\textit{Quantile Regression}) để giảm nhạy cảm trước các sự kiện nhảy tải như 20--21/04 và cải thiện độ phủ biên độ giờ đỉnh; đồng thời kiểm thử sức chịu đựng khi cảm biến bị nhiễu Gaussian, nhiễu xung hoặc đơ giá trị.
+    \item \textbf{Tích hợp dự báo thời tiết (NWP) và dữ liệu đa năm:} Kết hợp dữ liệu dự báo thời tiết theo giờ đích cho cửa sổ 24 giờ và mở rộng kiểm chứng sang các chuỗi đa năm hoặc bộ dữ liệu phụ tải đô thị Việt Nam khi được công bố mở.
+\end{enumerate}
+
+\end{document}
