@@ -4,6 +4,8 @@ import numpy as np
 import pandas as pd
 
 from src.tetouan.models import build_model, MODEL_NAMES
+from pathlib import Path
+import joblib
 
 
 def train_validation(df, features, splits, seed=42):
@@ -138,3 +140,94 @@ def train_validation(df, features, splits, seed=42):
     ]
 
     return predictions_df
+
+
+def train_final_models(df, features, splits, model_dir="models/zone1", seed=42):
+    """
+    Train final models using the predefined test training period.
+
+    Trains one estimator for each model configuration and horizon.
+    Saves all fitted models as joblib files.
+    """
+
+    df = df.copy()
+    df["origin_time"] = pd.to_datetime(df["origin_time"])
+    df["target_time"] = pd.to_datetime(df["target_time"])
+
+    # Get the final training period
+    test_split = splits["test"]
+
+    train_start = pd.Timestamp(test_split["train_start"])
+    train_end = pd.Timestamp(test_split["train_end"])
+
+    train_df = df[
+        df["origin_time"].between(train_start, train_end)
+    ]
+
+    if train_df.empty:
+        raise ValueError("Final training dataset is empty.")
+
+    print(f"Final training samples: {len(train_df)}")
+
+    # Create model directory
+    model_dir = Path(model_dir)
+    model_dir.mkdir(parents=True, exist_ok=True)
+
+    saved_models = []
+
+    # Train each model configuration
+    for model_name in MODEL_NAMES:
+
+        if model_name == "ridge_no_weather":
+            features_columns = features["base"]
+        else:
+            features_columns = (
+                features["base"] + features["weather"]
+            )
+
+        # Train one estimator for each horizon
+        for horizon in range(1, 25):
+
+            train_h = train_df[
+                train_df["horizon"] == horizon
+            ]
+
+            if train_h.empty:
+                raise ValueError(
+                    f"Empty training data: "
+                    f"model={model_name}, horizon={horizon}"
+                )
+
+            X_train = train_h[features_columns]
+            y_train = train_h["y_true"]
+
+            if not (
+                np.isfinite(X_train.to_numpy(dtype=float)).all()
+                and np.isfinite(y_train.to_numpy(dtype=float)).all()
+            ):
+                raise ValueError(
+                    f"Non-finite values: "
+                    f"model={model_name}, horizon={horizon}"
+                )
+
+            # Create and fit model
+            model = build_model(model_name, seed=seed)
+            model.fit(X_train, y_train)
+
+            # Save fitted model
+            model_path = (
+                model_dir / f"{model_name}-h{horizon}"
+            )
+
+            joblib.dump(model, model_path)
+            saved_models.append(model_path)
+
+            print(
+                f"  {model_name:18s} "
+                f"horizon={horizon:02d} saved"
+            )
+
+    print(f"\nSaved {len(saved_models)} models to {model_dir}")
+
+    return saved_models
+
