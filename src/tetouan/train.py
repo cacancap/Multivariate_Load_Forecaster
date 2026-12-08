@@ -343,6 +343,16 @@ def predict_test(df, splits, run_dir="outputs/tetouan/zone1_v1", zone="zone1"):
             feature_columns = saved["columns"]
             estimator = saved["estimator"]
 
+            latest_train_target = pd.Timestamp(
+                saved["latest_train_target"]
+            )
+
+            if (test_h["origin_time"] <= latest_train_target).any():
+                raise ValueError(
+                    f"Test data overlaps training labels: "
+                    f"model={model_name}, horizon={horizon}"
+            )
+
             missing_columns = [
                 col for col in feature_columns
                 if col not in test_h.columns
@@ -423,6 +433,25 @@ def save_predictions(validation_predictions, test_predictions, run_dir="outputs/
         [validation_predictions, test_predictions],
         ignore_index=True
     )
+
+    required_columns = [
+            "zone",
+            "split",
+            "fold",
+            "model",
+            "origin_time",
+            "target_time",
+            "horizon",
+            "y_true",
+            "y_pred"
+        ]
+    
+    missing = set(required_columns) - set(predictions_df.columns)
+    
+    if missing:
+        raise ValueError(
+            f"Missing required columns: {sorted(missing)}"
+        )
 
     # Check primary key uniqueness required by G4
     key_columns = [
