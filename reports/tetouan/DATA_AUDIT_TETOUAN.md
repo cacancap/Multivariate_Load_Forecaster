@@ -82,7 +82,7 @@ Tương quan tải giữa các vùng: Z1–Z2 = 0,83 · Z1–Z3 = 0,75 · Z2–Z
 
 **Giả định còn mở**, nhóm giữ nguyên cách xử lý cho tới khi có bằng chứng:
 1. **UCI để trống đơn vị cho cả 9 biến.** Giữ đơn vị nguồn và không quy đổi. Miền giá trị của nhiệt độ (3–40) và độ ẩm (11–95) phù hợp với °C và %, nhưng đó chỉ là suy luận.
-2. Múi giờ và giờ mùa hè (DST) chưa xác nhận: dùng đồng hồ gốc của tệp, không chuyển sang UTC. *Bằng chứng gián tiếp (xem [EDA_TETOUAN.md](EDA_TETOUAN.md) mục 5):* đồng hồ của tệp **nhất quán cả năm**. Tâm bức xạ trong ngày giữ quanh 13:00–13:20 suốt năm, không có bước nhảy 1 giờ; hình dạng tải trước và sau 26/03, 29/10 cũng không lệch 1 giờ. Vì vậy nhóm không cần xử lý DST trong tệp này.
+2. Múi giờ và giờ mùa hè (DST) chưa xác nhận: dùng đồng hồ gốc của tệp, không chuyển sang UTC. *Bằng chứng gián tiếp (xem [EDA_TETOUAN.md](EDA_TETOUAN.md), mục Phát hiện bổ sung):* đồng hồ của tệp **nhất quán cả năm**. Tâm bức xạ trong ngày giữ quanh 13:00–13:20 suốt năm, không có bước nhảy 1 giờ; hình dạng tải trước và sau 26/03, 29/10 cũng không lệch 1 giờ. Vì vậy nhóm không cần xử lý DST trong tệp này.
 3. Chưa rõ giá trị 10 phút là số đo tức thời hay trung bình của khoảng đo.
 4. Thời điểm công bố số đo chưa được tái dựng: giả định tải tại giờ phát hành T đã có sẵn, thời tiết đến trễ 1 giờ (theo [kế hoạch nhóm](../../docs/KE_HOACH_NHOM_5_NGUOI.md)).
 

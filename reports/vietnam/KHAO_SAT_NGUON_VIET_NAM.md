@@ -5,6 +5,8 @@ Dữ liệu và khai phá · **Ngày khảo sát:** 25/11/2026 · **Cập nhật
 
 ## Kết luận ngắn
 
+> **Cập nhật 08/12/2026, thay cho các nhận định cũ về NSMO bên dưới (kết luận 1, dòng H3, mục 6 và 7):** trang [Hệ thống điện](https://www.nsmo.vn/HeThongDien) của NSMO có biểu đồ **phụ tải riêng từng miền Bắc, Trung, Nam**, 30 phút/điểm, tra được theo ngày. Đã lấy 2024–2025 (đủ 732 ngày) qua JSON công khai của biểu đồ và ghép với thời tiết ERA5: xem [nsmo/EDA_NSMO.md](nsmo/EDA_NSMO.md). NSMO vẫn **không công bố điều khoản dùng lại** và ghi bản quyền, nên dữ liệu chỉ dùng cho học tập, không đưa lên GitHub. Việc **không có phụ tải cấp thành phố** cho Hà Nội và TP.HCM vẫn đúng.
+
 1. **Chưa tìm thấy nguồn phụ tải theo giờ, cấp thành phố, công khai cho Hà Nội hay TP.HCM.** Số liệu phụ tải Hà Nội theo giờ có tồn tại (nhiều bài báo đã dùng), nhưng không được công bố. Gần nhất với bài toán là **NSMO**: trang cho tra cứu **phụ tải hệ thống theo giờ của một ngày bất kỳ** (kèm giá biên thị trường), nhưng ở cấp hệ thống, không phải riêng Hà Nội, và chỉ hiển thị dạng biểu đồ từng ngày, chưa thấy tệp tải xuống.
 2. **Thời tiết theo giờ thì sẵn có và đã tải được** cho cả hai thành phố: trạm Nội Bài, trạm Tân Sơn Nhất (Meteostat) và tái phân tích ERA5 (Open-Meteo). Ghép thử một tuần cho **168/168 giờ trùng ở cả Hà Nội và TP.HCM** sau khi đổi về UTC+7. Cả hai nguồn đều theo giấy phép **CC BY 4.0**, được dùng cho mục đích học tập nếu ghi nguồn (mục 6).
 3. **TP.HCM:** nguồn phụ tải gần nhất là một bài báo năm 2025 dùng phụ tải **1 hộ gia đình** (30 phút, 23/09/2023 – 06/07/2024), nhưng bài **không công bố dữ liệu**. Ngoài ra không tìm thấy chuỗi phụ tải cấp thành phố.
@@ -93,7 +95,17 @@ TP.HCM cũng chưa có tệp phụ tải, nên làm phép kiểm tra tương t�
 | Open-Meteo, ERA5 (W2, H4) | Dữ liệu **CC BY 4.0** ([open-meteo.com/en/licence](https://open-meteo.com/en/licence)); API miễn phí **chỉ cho mục đích phi thương mại**, dưới 10.000 lượt gọi/ngày ([điều khoản](https://open-meteo.com/en/terms)) | Được: điều khoản liệt kê "use in educational content" là phi thương mại | "Weather data by Open-Meteo.com" + trích dẫn ERA5: Hersbach và cộng sự (2023), doi:10.24381/cds.adbb2d47. Kèm câu "Generated using Copernicus Climate Change Service information" |
 | HANOI-Res (W3) | CC BY 4.0 (Mendeley) | Được, ghi nguồn | Trích DOI 10.17632/s9wkdww94w.2 |
 
-**Khuyến nghị cho gói nộp:** không cần đưa tệp thô vào ZIP. Các script tự tải lại dữ liệu kèm kiểm tra SHA-256, nên chỉ cần ghi nguồn trong báo cáo như bảng trên.
+**Khuyến nghị cho gói nộp:** không cần đưa tệp thô vào ZIP, chỉ ghi nguồn như bảng trên. Tuy vậy, **giữ bản thô trên máy**, vì kiểm tra lại ngày 08/12/2026 cho thấy tải lại **không ra đúng tệp cũ**:
+
+| Tệp trong `data/vietnam/raw/` | SHA-256 bản dùng cho kết quả | Tải lại ngày 08/12/2026 |
+|---|---|---|
+| `hanoi_res.zip` | `26b5cd1df28194d351e96941a844aa5a815d215741adef43c3143b79720484f0` | Bị chặn khi tải tự động (HTTP 403) |
+| `meteostat_48820_2020.csv.gz` | `11259d5009e18a9fcfe03b2cd6b3ab1791502a949488a6f355730d0bdd83d9cc` | Nguồn đã cập nhật: nhiệt độ khác 60 giờ, độ ẩm 722 giờ |
+| `meteostat_48820_2021.csv.gz` | `bbaa5bd598714c41c3a83a5a4316f72c20f8b053dd24a1f29728e358178a3f79` | Nguồn đã cập nhật: nhiệt độ khác 35 giờ, độ ẩm 612 giờ |
+| `meteostat_48900_2021.csv.gz` | `12bba61f2063a6a7d62303e053319448e6ff0f0e7a1fabca34a87bf90a9f8beb` | Nguồn đã cập nhật: nhiệt độ và độ ẩm khác 10 giờ |
+| `open_meteo_era5_hcm_2021.json` | `81be7ec8bb74d0e61b396801c5574e45a3fba9f8930075cce91d2c2bcf176be3` | Số liệu giống hệt (chỉ khác thời gian xử lý của máy chủ) |
+
+Script chỉ kiểm tra SHA-256 giữa tệp đã lưu và bản kê (`.manifest.json`) bên cạnh; nếu xóa tệp thì lần tải mới được chấp nhận mà không so với mã cũ.
 
 ## 7. Việc cần xác minh trên NSMO
 

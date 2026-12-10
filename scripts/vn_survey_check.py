@@ -1,10 +1,8 @@
 """ tải và ghép thử nguồn dữ liệu Hà Nội.
-
 Ghép thử 1 tuần theo giờ, dò độ lệch múi giờ bằng nhiệt độ ngoài trời và bức xạ.
 Ghi kết quả: reports/vietnam/ghep_thu.json
 """
 from __future__ import annotations
-
 import argparse
 import gzip
 import io

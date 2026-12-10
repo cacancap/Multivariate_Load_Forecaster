@@ -4,7 +4,7 @@
 
 Mỗi câu đều có **phương án A đang dùng**. Phần của A đã hoàn thiện theo các phương án này. Nếu B hoặc D đồng ý thì không cần sửa gì; nếu chọn khác, A làm theo dòng **Nếu khác**.
 
-> **Cập nhật theo hợp đồng bàn giao trên `main`** ([HOP_DONG_BAN_GIAO.md](../../docs/HOP_DONG_BAN_GIAO.md), mục 4): các câu **D1, D4, D6, B2** đã được nhóm chốt và ghi kết quả bên dưới. B và D chỉ cần trả lời các câu còn mở (D2, D3, D5, B1, B3, B4).
+> **Cập nhật theo hợp đồng bàn giao trên `main`** ([HOP_DONG_BAN_GIAO.md](../../docs/HOP_DONG_BAN_GIAO.md), mục 4): các câu **D1, D2, D4, D6, B2** đã được nhóm chốt và ghi kết quả bên dưới. B và D chỉ cần trả lời các câu còn mở (D3, D5, B1, B3, B4).
 
 ---
 
@@ -25,10 +25,10 @@ Tệp liên quan: `valid_hours.csv`, `missing_labels.csv`, `QUY_TAC_LAM_SACH.md`
 - **Câu hỏi:** Nhãn của giờ đích là **giá trị đo tại đúng mốc HH:00**, không phải trung bình 6 mốc trong giờ, đúng không?
 - **Hiện đang dùng:** giá trị tại mốc HH:00.
 - **Nếu khác:** A thêm tùy chọn lấy trung bình giờ vào `hourly_labels()` và tạo lại `valid_hours.csv`.
-- [ ] Đúng, lấy giá trị tại HH:00
+- [x] Đúng, lấy giá trị tại HH:00
 - [ ] Lấy trung bình giờ
 
-**D trả lời:**
+**Đã chốt (hợp đồng, bảng G1):** D đối chiếu nhãn thực **tại đúng mốc `HH:00`**. Code chia tập của D trên `main` cũng chỉ dùng các mốc phút bằng 0. *Lưu ý cho B:* code chấm của D lấy `y_true` từ `samples_<zone>.parquet`, nên B phải lấy nhãn tại `HH:00`.
 
 ### D3. Tra ngược một giờ đích (tiêu chí hoàn thành của A)
 - **Câu hỏi:** D chọn một giờ đích bất kỳ, chạy `trace_back` theo mục 3 của `QUY_TAC_LAM_SACH.md`. Giá trị có khớp dòng CSV gốc không?
