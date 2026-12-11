@@ -1,0 +1,641 @@
+{
+  "development": {
+    "start": "2017-01-01 00:00:00",
+    "end": "2017-10-19 03:00:00",
+    "hours": 6988,
+    "first_test_hour": "2017-10-19 04:00:00",
+    "source": "80% mặc định"
+  },
+  "overview": {
+    "monthly_mean": {
+      "2017-01-01": {
+        "zone1_load": 31021.4,
+        "zone2_load": 19380.1,
+        "zone3_load": 17740.8,
+        "temperature": 12.7
+      },
+      "2017-02-01": {
+        "zone1_load": 30916.9,
+        "zone2_load": 18758.3,
+        "zone3_load": 17319.0,
+        "temperature": 12.6
+      },
+      "2017-03-01": {
+        "zone1_load": 31091.3,
+        "zone2_load": 18428.3,
+        "zone3_load": 16917.2,
+        "temperature": 14.6
+      },
+      "2017-04-01": {
+        "zone1_load": 31147.5,
+        "zone2_load": 17617.0,
+        "zone3_load": 18599.5,
+        "temperature": 16.4
+      },
+      "2017-05-01": {
+        "zone1_load": 32310.5,
+        "zone2_load": 19929.6,
+        "zone3_load": 17602.3,
+        "temperature": 20.3
+      },
+      "2017-06-01": {
+        "zone1_load": 34560.1,
+        "zone2_load": 20654.4,
+        "zone3_load": 20396.5,
+        "temperature": 22.1
+      },
+      "2017-07-01": {
+        "zone1_load": 35784.8,
+        "zone2_load": 24127.7,
+        "zone3_load": 28171.0,
+        "temperature": 27.2
+      },
+      "2017-08-01": {
+        "zone1_load": 36399.3,
+        "zone2_load": 24636.0,
+        "zone3_load": 24649.6,
+        "temperature": 25.7
+      },
+      "2017-09-01": {
+        "zone1_load": 33362.1,
+        "zone2_load": 20161.6,
+        "zone3_load": 14910.1,
+        "temperature": 22.6
+      },
+      "2017-10-01": {
+        "zone1_load": 33724.6,
+        "zone2_load": 20724.8,
+        "zone3_load": 13663.4,
+        "temperature": 21.3
+      }
+    }
+  },
+  "describe": {
+    "load": {
+      "zone1_load": {
+        "count": 6988,
+        "mean": 33023.2,
+        "std": 7147.2,
+        "min": 14327.1,
+        "q25": 26976.8,
+        "median": 33183.9,
+        "q75": 38014.8,
+        "max": 51955.1,
+        "cv": 0.216,
+        "skew": 0.17
+      },
+      "zone2_load": {
+        "count": 6988,
+        "mean": 20456.6,
+        "std": 4957.9,
+        "min": 8897.4,
+        "q25": 16351.5,
+        "median": 20519.6,
+        "q75": 23791.3,
+        "max": 36482.8,
+        "cv": 0.242,
+        "skew": 0.273
+      },
+      "zone3_load": {
+        "count": 6988,
+        "mean": 19259.9,
+        "std": 6458.2,
+        "min": 7731.0,
+        "q25": 14502.5,
+        "median": 17475.5,
+        "q75": 23976.9,
+        "max": 47580.3,
+        "cv": 0.335,
+        "skew": 1.024
+      }
+    },
+    "weather": {
+      "zone1_load": {
+        "temperature": {
+          "mean": 19.56,
+          "min": 3.54,
+          "max": 40.01
+        },
+        "humidity": {
+          "mean": 67.64,
+          "min": 11.57,
+          "max": 93.8
+        },
+        "wind_speed": {
+          "mean": 2.13,
+          "min": 0.05,
+          "max": 5.01
+        },
+        "general_diffuse": {
+          "mean": 201.04,
+          "min": 0.01,
+          "max": 1163.0
+        },
+        "diffuse": {
+          "mean": 82.04,
+          "min": 0.04,
+          "max": 903.0
+        }
+      },
+      "zone2_load": {
+        "temperature": {
+          "mean": 19.56,
+          "min": 3.54,
+          "max": 40.01
+        },
+        "humidity": {
+          "mean": 67.64,
+          "min": 11.57,
+          "max": 93.8
+        },
+        "wind_speed": {
+          "mean": 2.13,
+          "min": 0.05,
+          "max": 5.01
+        },
+        "general_diffuse": {
+          "mean": 201.04,
+          "min": 0.01,
+          "max": 1163.0
+        },
+        "diffuse": {
+          "mean": 82.04,
+          "min": 0.04,
+          "max": 903.0
+        }
+      },
+      "zone3_load": {
+        "temperature": {
+          "mean": 19.56,
+          "min": 3.54,
+          "max": 40.01
+        },
+        "humidity": {
+          "mean": 67.64,
+          "min": 11.57,
+          "max": 93.8
+        },
+        "wind_speed": {
+          "mean": 2.13,
+          "min": 0.05,
+          "max": 5.01
+        },
+        "general_diffuse": {
+          "mean": 201.04,
+          "min": 0.01,
+          "max": 1163.0
+        },
+        "diffuse": {
+          "mean": 82.04,
+          "min": 0.04,
+          "max": 903.0
+        }
+      }
+    }
+  },
+  "month_hour": {
+    "zone1_load": {
+      "highest_month": "2017-08",
+      "lowest_month": "2017-02",
+      "highest_to_lowest": 1.177
+    },
+    "zone2_load": {
+      "highest_month": "2017-08",
+      "lowest_month": "2017-04",
+      "highest_to_lowest": 1.398
+    },
+    "zone3_load": {
+      "highest_month": "2017-07",
+      "lowest_month": "2017-10",
+      "highest_to_lowest": 2.061
+    }
+  },
+  "correlation": {
+    "raw": {
+      "zone1_load": {
+        "temperature": 0.418,
+        "humidity": -0.281,
+        "wind_speed": 0.151,
+        "general_diffuse": 0.168,
+        "diffuse": 0.049
+      },
+      "zone2_load": {
+        "temperature": 0.515,
+        "humidity": -0.319,
+        "wind_speed": 0.253,
+        "general_diffuse": 0.212,
+        "diffuse": 0.065
+      },
+      "zone3_load": {
+        "temperature": 0.443,
+        "humidity": -0.24,
+        "wind_speed": 0.27,
+        "general_diffuse": 0.015,
+        "diffuse": -0.1
+      }
+    },
+    "hour_of_day_removed": {
+      "zone1_load": {
+        "temperature": 0.504,
+        "humidity": -0.102,
+        "wind_speed": 0.315,
+        "general_diffuse": 0.104,
+        "diffuse": -0.112
+      },
+      "zone2_load": {
+        "temperature": 0.565,
+        "humidity": -0.172,
+        "wind_speed": 0.395,
+        "general_diffuse": 0.148,
+        "diffuse": -0.092
+      },
+      "zone3_load": {
+        "temperature": 0.512,
+        "humidity": -0.209,
+        "wind_speed": 0.375,
+        "general_diffuse": 0.242,
+        "diffuse": -0.047
+      }
+    },
+    "radiation_pair": 0.546
+  },
+  "autocorrelation": {
+    "zone1_load": {
+      "all": {
+        "1": 0.908,
+        "2": 0.721,
+        "3": 0.497,
+        "6": -0.038,
+        "12": -0.396,
+        "24": 0.958,
+        "48": 0.95,
+        "72": 0.94,
+        "168": 0.947,
+        "336": 0.922
+      }
+    },
+    "zone2_load": {
+      "all": {
+        "1": 0.929,
+        "2": 0.786,
+        "3": 0.613,
+        "6": 0.162,
+        "12": -0.105,
+        "24": 0.926,
+        "48": 0.896,
+        "72": 0.884,
+        "168": 0.925,
+        "336": 0.882
+      }
+    },
+    "zone3_load": {
+      "all": {
+        "1": 0.942,
+        "2": 0.829,
+        "3": 0.7,
+        "6": 0.384,
+        "12": 0.117,
+        "24": 0.987,
+        "48": 0.982,
+        "72": 0.978,
+        "168": 0.953,
+        "336": 0.886
+      }
+    }
+  },
+  "hourly_profile": {
+    "peak_hour": {
+      "zone1_load": 20,
+      "zone2_load": 20,
+      "zone3_load": 20
+    },
+    "trough_hour": {
+      "zone1_load": 6,
+      "zone2_load": 6,
+      "zone3_load": 7
+    },
+    "peak_to_trough": {
+      "zone1_load": 1.933,
+      "zone2_load": 1.921,
+      "zone3_load": 2.262
+    },
+    "shape": {
+      "zone1_load": {
+        "0": 0.995,
+        "1": 0.888,
+        "2": 0.839,
+        "3": 0.805,
+        "4": 0.778,
+        "5": 0.735,
+        "6": 0.704,
+        "7": 0.722,
+        "8": 0.781,
+        "9": 0.878,
+        "10": 0.973,
+        "11": 1.046,
+        "12": 1.083,
+        "13": 1.087,
+        "14": 1.081,
+        "15": 1.061,
+        "16": 1.037,
+        "17": 1.027,
+        "18": 1.105,
+        "19": 1.259,
+        "20": 1.361,
+        "21": 1.346,
+        "22": 1.272,
+        "23": 1.141
+      },
+      "zone2_load": {
+        "0": 0.999,
+        "1": 0.891,
+        "2": 0.831,
+        "3": 0.79,
+        "4": 0.764,
+        "5": 0.722,
+        "6": 0.696,
+        "7": 0.721,
+        "8": 0.799,
+        "9": 0.9,
+        "10": 0.996,
+        "11": 1.059,
+        "12": 1.09,
+        "13": 1.093,
+        "14": 1.096,
+        "15": 1.081,
+        "16": 1.054,
+        "17": 1.029,
+        "18": 1.1,
+        "19": 1.247,
+        "20": 1.337,
+        "21": 1.318,
+        "22": 1.252,
+        "23": 1.137
+      },
+      "zone3_load": {
+        "0": 1.105,
+        "1": 0.99,
+        "2": 0.924,
+        "3": 0.875,
+        "4": 0.837,
+        "5": 0.77,
+        "6": 0.678,
+        "7": 0.648,
+        "8": 0.684,
+        "9": 0.776,
+        "10": 0.866,
+        "11": 0.933,
+        "12": 0.984,
+        "13": 1.008,
+        "14": 1.004,
+        "15": 0.986,
+        "16": 0.976,
+        "17": 0.982,
+        "18": 1.11,
+        "19": 1.321,
+        "20": 1.467,
+        "21": 1.448,
+        "22": 1.376,
+        "23": 1.251
+      }
+    }
+  },
+  "weekday_weekend": {
+    "zone1_load": {
+      "Thứ 2 – Thứ 6": 0.0095,
+      "Thứ 7": 0.0009,
+      "Chủ nhật": -0.0479
+    },
+    "zone2_load": {
+      "Thứ 2 – Thứ 6": 0.0246,
+      "Thứ 7": -0.0257,
+      "Chủ nhật": -0.0966
+    },
+    "zone3_load": {
+      "Thứ 2 – Thứ 6": -0.0047,
+      "Thứ 7": 0.0168,
+      "Chủ nhật": 0.0069
+    }
+  },
+  "load_temperature": {
+    "corr_at_fixed_hour": {
+      "04:00": {
+        "zone1_load": 0.816,
+        "zone2_load": 0.801,
+        "zone3_load": 0.598
+      },
+      "14:00": {
+        "zone1_load": 0.577,
+        "zone2_load": 0.584,
+        "zone3_load": 0.55
+      },
+      "20:00": {
+        "zone1_load": 0.686,
+        "zone2_load": 0.652,
+        "zone3_load": 0.556
+      }
+    },
+    "threshold": 22,
+    "slope_per_degree_at_14h_below_above": {
+      "zone1_load": [
+        94,
+        470
+      ],
+      "zone2_load": [
+        75,
+        590
+      ],
+      "zone3_load": [
+        47,
+        1171
+      ]
+    },
+    "zone3_monthly": {
+      "2017-01-01": [
+        17741,
+        12.7
+      ],
+      "2017-02-01": [
+        17319,
+        12.6
+      ],
+      "2017-03-01": [
+        16917,
+        14.6
+      ],
+      "2017-04-01": [
+        18600,
+        16.4
+      ],
+      "2017-05-01": [
+        17602,
+        20.3
+      ],
+      "2017-06-01": [
+        20396,
+        22.1
+      ],
+      "2017-07-01": [
+        28171,
+        27.2
+      ],
+      "2017-08-01": [
+        24650,
+        25.7
+      ],
+      "2017-09-01": [
+        14910,
+        22.6
+      ],
+      "2017-10-01": [
+        13663,
+        21.3
+      ]
+    }
+  },
+  "feature_groups": {
+    "zone1_load": [
+      {
+        "group": "Giờ trong ngày",
+        "r2_cumulative": 0.7827,
+        "r2_added": 0.7827
+      },
+      {
+        "group": "Thứ trong tuần",
+        "r2_cumulative": 0.7921,
+        "r2_added": 0.0093
+      },
+      {
+        "group": "Tháng",
+        "r2_cumulative": 0.8676,
+        "r2_added": 0.0755
+      },
+      {
+        "group": "Nhiệt độ (tuyến tính + phần trên 22°C)",
+        "r2_cumulative": 0.8678,
+        "r2_added": 0.0003
+      },
+      {
+        "group": "Cờ Ramadan (27/05–26/06)",
+        "r2_cumulative": 0.872,
+        "r2_added": 0.0042
+      },
+      {
+        "group": "Giờ × tháng",
+        "r2_cumulative": 0.9444,
+        "r2_added": 0.0724
+      },
+      {
+        "group": "Tải trễ 24h và 168h",
+        "r2_cumulative": 0.9563,
+        "r2_added": 0.0119
+      }
+    ],
+    "zone2_load": [
+      {
+        "group": "Giờ trong ngày",
+        "r2_cumulative": 0.598,
+        "r2_added": 0.598
+      },
+      {
+        "group": "Thứ trong tuần",
+        "r2_cumulative": 0.6309,
+        "r2_added": 0.0329
+      },
+      {
+        "group": "Tháng",
+        "r2_cumulative": 0.8395,
+        "r2_added": 0.2085
+      },
+      {
+        "group": "Nhiệt độ (tuyến tính + phần trên 22°C)",
+        "r2_cumulative": 0.8402,
+        "r2_added": 0.0008
+      },
+      {
+        "group": "Cờ Ramadan (27/05–26/06)",
+        "r2_cumulative": 0.8424,
+        "r2_added": 0.0022
+      },
+      {
+        "group": "Giờ × tháng",
+        "r2_cumulative": 0.9059,
+        "r2_added": 0.0635
+      },
+      {
+        "group": "Tải trễ 24h và 168h",
+        "r2_cumulative": 0.9353,
+        "r2_added": 0.0294
+      }
+    ],
+    "zone3_load": [
+      {
+        "group": "Giờ trong ngày",
+        "r2_cumulative": 0.4596,
+        "r2_added": 0.4596
+      },
+      {
+        "group": "Thứ trong tuần",
+        "r2_cumulative": 0.4603,
+        "r2_added": 0.0007
+      },
+      {
+        "group": "Tháng",
+        "r2_cumulative": 0.8748,
+        "r2_added": 0.4144
+      },
+      {
+        "group": "Nhiệt độ (tuyến tính + phần trên 22°C)",
+        "r2_cumulative": 0.8823,
+        "r2_added": 0.0075
+      },
+      {
+        "group": "Cờ Ramadan (27/05–26/06)",
+        "r2_cumulative": 0.8823,
+        "r2_added": 0.0001
+      },
+      {
+        "group": "Giờ × tháng",
+        "r2_cumulative": 0.9393,
+        "r2_added": 0.057
+      },
+      {
+        "group": "Tải trễ 24h và 168h",
+        "r2_cumulative": 0.9797,
+        "r2_added": 0.0404
+      }
+    ]
+  },
+  "ramadan": {
+    "window": [
+      "2017-05-27",
+      "2017-06-27"
+    ],
+    "zone1_ratio_by_hour": {
+      "0": 1.275,
+      "1": 1.35,
+      "2": 1.55,
+      "3": 1.487,
+      "4": 1.181,
+      "5": 0.988,
+      "6": 0.955,
+      "7": 0.966,
+      "8": 0.94,
+      "9": 0.914,
+      "10": 0.903,
+      "11": 0.919,
+      "12": 0.94,
+      "13": 0.964,
+      "14": 0.989,
+      "15": 1.01,
+      "16": 1.035,
+      "17": 1.054,
+      "18": 1.03,
+      "19": 1.013,
+      "20": 0.988,
+      "21": 1.022,
+      "22": 1.061,
+      "23": 1.178
+    }
+  }
+}

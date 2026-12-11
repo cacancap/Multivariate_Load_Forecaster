@@ -1,0 +1,54 @@
+{
+  "source": "NSMO https://www.nsmo.vn/HeThongDien; thời tiết ERA5 qua Open-Meteo",
+  "grid": [
+    "2022-01-01 00:00:00",
+    "2025-12-31 23:00:00",
+    35064
+  ],
+  "load_missing_in_source": {
+    "zone1_load": 0,
+    "zone2_load": 0,
+    "zone3_load": 0
+  },
+  "load_non_positive_set_empty": {
+    "zone1_load": [
+      "2025-06-03 20:00:00"
+    ],
+    "zone2_load": [
+      "2025-06-03 20:00:00"
+    ],
+    "zone3_load": [
+      "2025-06-03 20:00:00"
+    ]
+  },
+  "flagged_hours": {
+    "holiday_newyear": 168,
+    "tet_2022": 168,
+    "holiday_hung_kings": 120,
+    "holiday_30_4": 432,
+    "holiday_2_9": 384,
+    "tet_2023": 168,
+    "tet_2024": 168,
+    "tet_2025": 216,
+    "storm_yagi": 48,
+    "suspect_load_shedding_north": 504,
+    "suspect_north_dip": 1,
+    "low_north_load_unexplained": 24,
+    "suspect_total_mismatch": 24,
+    "suspect_central_near_zero": 7
+  },
+  "tables": {
+    "mien_bac": {
+      "rows": 35064,
+      "empty_cells": 3
+    },
+    "mien_trung": {
+      "rows": 35064,
+      "empty_cells": 3
+    },
+    "mien_nam": {
+      "rows": 35064,
+      "empty_cells": 3
+    }
+  }
+}
