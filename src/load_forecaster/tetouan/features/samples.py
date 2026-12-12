@@ -17,7 +17,7 @@ WEATHER_SOURCE_COLS = (
     "diffuse",
 )
 
-BASE = [
+LOAD_FEATURES = [
     "load_now",
     "load_lag1h",
     "load_lag2h",
@@ -27,15 +27,96 @@ BASE = [
     "load_max24h",
     "day_lag",
     "week_lag",
+]
+
+BASE = [
+    *LOAD_FEATURES,
     "hour_sin",
     "hour_cos",
+    "hour_sin2",
+    "hour_cos2",
+    "hour_sin3",
+    "hour_cos3",
     "weekday_sin",
     "weekday_cos",
     "year_sin",
     "year_cos",
+    "target_hour",
+    "target_dayofweek",
+    "is_sunday",
+    "is_weekend",
 ]
 
 WEATHER = [f"{col}_lag1h" for col in WEATHER_SOURCE_COLS]
+
+MODEL_FEATURES = {
+    "ridge": [
+        *LOAD_FEATURES,
+        "year_sin",
+        "year_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "is_sunday",
+        "is_weekend",
+        "target_hour",
+        *WEATHER,
+    ],
+    "ridge_no_weather": [
+        *LOAD_FEATURES,
+        "year_sin",
+        "year_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "is_sunday",
+        "is_weekend",
+        "target_hour",
+    ],
+    "random_forest": [
+        *LOAD_FEATURES,
+        "target_hour",
+        "target_dayofweek",
+        "is_sunday",
+        "is_weekend",
+        "year_sin",
+        "year_cos",
+        *WEATHER,
+    ],
+    "svr": [
+        *LOAD_FEATURES,
+        "hour_sin",
+        "hour_cos",
+        "hour_sin2",
+        "hour_cos2",
+        "hour_sin3",
+        "hour_cos3",
+        "weekday_sin",
+        "weekday_cos",
+        "is_sunday",
+        "year_sin",
+        "year_cos",
+        *WEATHER,
+    ],
+}
+
+MODEL_ENCODINGS = {
+    "ridge": "OneHotEncoder(target_hour, 24h drop='first') + passthrough(is_sunday, is_weekend) + StandardScaler(continuous)",
+    "ridge_no_weather": "OneHotEncoder(target_hour, 24h drop='first') + passthrough(is_sunday, is_weekend) + StandardScaler(continuous) [no weather]",
+    "random_forest": "Raw discrete/binary calendar (target_hour, target_dayofweek, is_sunday, is_weekend) + continuous lags/weather (no scaling)",
+    "svr": "Multi-harmonic Fourier hour (k=1,2,3) + is_sunday + StandardScaler(X, y)",
+}
+
+
+def model_feature_columns(model_name: str, available_columns: list[str] | None = None) -> list[str]:
+    """Return the ordered feature column list designed for a specific model family."""
+    if model_name not in MODEL_FEATURES:
+        raise ValueError(f"Unknown model {model_name!r} for feature selection")
+    cols = list(MODEL_FEATURES[model_name])
+    if available_columns is not None:
+        missing = [c for c in cols if c not in available_columns]
+        if missing:
+            raise ValueError(f"Missing required features for {model_name!r}: {missing}")
+    return cols
+
 
 FEATURE_DESCRIPTIONS = {
     "load_now": "Phụ tải của vùng tại đúng giờ phát hành T (origin_time)",
@@ -47,12 +128,20 @@ FEATURE_DESCRIPTIONS = {
     "load_max24h": "Cực đại phụ tải 24 giờ gần nhất (T-23h đến T)",
     "day_lag": "Phụ tải tại (giờ đích - 24 giờ), luôn sẵn có trước T với h=1..24",
     "week_lag": "Phụ tải tại (giờ đích - 168 giờ), luôn sẵn có trước T với h=1..24",
-    "hour_sin": "Sin chu kỳ giờ trong ngày của target_time",
-    "hour_cos": "Cos chu kỳ giờ trong ngày của target_time",
+    "hour_sin": "Sin chu kỳ giờ trong ngày (bậc 1) của target_time",
+    "hour_cos": "Cos chu kỳ giờ trong ngày (bậc 1) của target_time",
+    "hour_sin2": "Sin chu kỳ giờ trong ngày (bậc 2) của target_time",
+    "hour_cos2": "Cos chu kỳ giờ trong ngày (bậc 2) của target_time",
+    "hour_sin3": "Sin chu kỳ giờ trong ngày (bậc 3) của target_time",
+    "hour_cos3": "Cos chu kỳ giờ trong ngày (bậc 3) của target_time",
     "weekday_sin": "Sin chu kỳ thứ trong tuần của target_time",
     "weekday_cos": "Cos chu kỳ thứ trong tuần của target_time",
     "year_sin": "Sin chu kỳ ngày trong năm của target_time",
     "year_cos": "Cos chu kỳ ngày trong năm của target_time",
+    "target_hour": "Giờ trong ngày của target_time (0..23; được One-Hot hóa riêng trong Ridge)",
+    "target_dayofweek": "Thứ trong tuần của target_time (0=Thứ 2 .. 6=Chủ nhật)",
+    "is_sunday": "Cờ nhị phân ngày Chủ nhật của target_time (1 nếu Chủ nhật, 0 ngược lại)",
+    "is_weekend": "Cờ nhị phân cuối tuần của target_time (1 nếu Thứ 7 hoặc Chủ nhật)",
     "temperature_lag1h": "Nhiệt độ quan sát tại T - 1 giờ (giả định trễ 1 giờ)",
     "humidity_lag1h": "Độ ẩm quan sát tại T - 1 giờ",
     "wind_speed_lag1h": "Tốc độ gió quan sát tại T - 1 giờ",
@@ -112,6 +201,14 @@ def build_samples(
         ]:
             frame[f"{key}_sin"] = np.sin(2.0 * np.pi * phase)
             frame[f"{key}_cos"] = np.cos(2.0 * np.pi * phase)
+        hour_phase = target.hour / 24.0
+        for harmonic in (2, 3):
+            frame[f"hour_sin{harmonic}"] = np.sin(2.0 * np.pi * harmonic * hour_phase)
+            frame[f"hour_cos{harmonic}"] = np.cos(2.0 * np.pi * harmonic * hour_phase)
+        frame["target_hour"] = target.hour.astype(float)
+        frame["target_dayofweek"] = target.dayofweek.astype(float)
+        frame["is_sunday"] = (target.dayofweek == 6).astype(float)
+        frame["is_weekend"] = target.dayofweek.isin([5, 6]).astype(float)
         frame["y_true"] = load_series.reindex(target).to_numpy() if include_labels else np.nan
         frames.append(frame)
 
@@ -147,6 +244,8 @@ def prepare_samples(root: Path, zones: tuple[str, ...] = ZONES) -> dict[str, pd.
             "base": BASE,
             "weather": WEATHER,
             "all": BASE + WEATHER,
+            "model_features": MODEL_FEATURES,
+            "model_encodings": MODEL_ENCODINGS,
             "descriptions": FEATURE_DESCRIPTIONS,
         },
     )

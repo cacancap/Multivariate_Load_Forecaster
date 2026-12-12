@@ -1,22 +1,22 @@
 [
   {
     "stage": "read_samples_and_split",
-    "seconds": 0.07412710000062361,
-    "peak_rss_mb": 433.00390625
+    "seconds": 0.08729090000269935,
+    "peak_rss_mb": 460.21875
   },
   {
     "stage": "train_and_predict",
-    "seconds": 247.21816819999367,
-    "peak_rss_mb": 610.9921875
+    "seconds": 287.25795310002286,
+    "peak_rss_mb": 650.84765625
   },
   {
     "stage": "score",
-    "seconds": 2.9272014999878593,
-    "peak_rss_mb": 517.796875
+    "seconds": 3.2332625000271946,
+    "peak_rss_mb": 526.64453125
   },
   {
     "stage": "verify",
-    "seconds": 2.6141996999504045,
-    "peak_rss_mb": 451.41015625
+    "seconds": 3.4728684999863617,
+    "peak_rss_mb": 461.640625
   }
 ]

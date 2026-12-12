@@ -79,10 +79,18 @@
       "week_lag",
       "hour_sin",
       "hour_cos",
+      "hour_sin2",
+      "hour_cos2",
+      "hour_sin3",
+      "hour_cos3",
       "weekday_sin",
       "weekday_cos",
       "year_sin",
       "year_cos",
+      "target_hour",
+      "target_dayofweek",
+      "is_sunday",
+      "is_weekend",
       "temperature_lag1h",
       "humidity_lag1h",
       "wind_speed_lag1h",
@@ -101,11 +109,111 @@
       "week_lag",
       "hour_sin",
       "hour_cos",
+      "hour_sin2",
+      "hour_cos2",
+      "hour_sin3",
+      "hour_cos3",
       "weekday_sin",
       "weekday_cos",
       "year_sin",
-      "year_cos"
+      "year_cos",
+      "target_hour",
+      "target_dayofweek",
+      "is_sunday",
+      "is_weekend"
     ],
+    "model_features": {
+      "ridge": [
+        "load_now",
+        "load_lag1h",
+        "load_lag2h",
+        "load_lag24h",
+        "load_lag168h",
+        "load_mean24h",
+        "load_max24h",
+        "day_lag",
+        "week_lag",
+        "year_sin",
+        "year_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "is_sunday",
+        "is_weekend",
+        "target_hour",
+        "temperature_lag1h",
+        "humidity_lag1h",
+        "wind_speed_lag1h",
+        "general_diffuse_lag1h",
+        "diffuse_lag1h"
+      ],
+      "random_forest": [
+        "load_now",
+        "load_lag1h",
+        "load_lag2h",
+        "load_lag24h",
+        "load_lag168h",
+        "load_mean24h",
+        "load_max24h",
+        "day_lag",
+        "week_lag",
+        "target_hour",
+        "target_dayofweek",
+        "is_sunday",
+        "is_weekend",
+        "year_sin",
+        "year_cos",
+        "temperature_lag1h",
+        "humidity_lag1h",
+        "wind_speed_lag1h",
+        "general_diffuse_lag1h",
+        "diffuse_lag1h"
+      ],
+      "svr": [
+        "load_now",
+        "load_lag1h",
+        "load_lag2h",
+        "load_lag24h",
+        "load_lag168h",
+        "load_mean24h",
+        "load_max24h",
+        "day_lag",
+        "week_lag",
+        "hour_sin",
+        "hour_cos",
+        "hour_sin2",
+        "hour_cos2",
+        "hour_sin3",
+        "hour_cos3",
+        "weekday_sin",
+        "weekday_cos",
+        "is_sunday",
+        "year_sin",
+        "year_cos",
+        "temperature_lag1h",
+        "humidity_lag1h",
+        "wind_speed_lag1h",
+        "general_diffuse_lag1h",
+        "diffuse_lag1h"
+      ],
+      "ridge_no_weather": [
+        "load_now",
+        "load_lag1h",
+        "load_lag2h",
+        "load_lag24h",
+        "load_lag168h",
+        "load_mean24h",
+        "load_max24h",
+        "day_lag",
+        "week_lag",
+        "year_sin",
+        "year_cos",
+        "weekday_sin",
+        "weekday_cos",
+        "is_sunday",
+        "is_weekend",
+        "target_hour"
+      ]
+    },
     "splits": {
       "folds": [
         {
@@ -135,14 +243,14 @@
       }
     },
     "sklearn_version": "1.9.0",
-    "samples_sha256": "21fcb257d8001cb2bdb8a5aaf46880712fbf7a2efb54e010f9e264194ce92870",
+    "samples_sha256": "35b6e453aef617e41f3849682563bb230d6e242f4bad9625b5bd9d0c8c6b2710",
     "threads_rf": 4,
     "threads_blas": 1
   },
   "seed": 42,
   "params": {
     "ridge": {
-      "alpha": 100.0
+      "alpha": 1.0
     },
     "random_forest": {
       "n_estimators": 24,
@@ -159,31 +267,31 @@
   },
   "best_model": "ridge",
   "validation_mape": {
-    "ridge": 5.515872864300381,
-    "random_forest": 5.714071528569708,
-    "svr": 5.719794769077047,
-    "ridge_no_weather": 5.546773005904214
+    "ridge": 5.316318220606445,
+    "random_forest": 5.625497737697103,
+    "svr": 5.22374344466165,
+    "ridge_no_weather": 5.37168241258848
   },
   "ranking": [
     {
       "model": "ridge",
-      "mape": 5.515872864300381,
-      "seconds": 0.43349180003860965
+      "mape": 5.316318220606445,
+      "seconds": 1.0596507000154816
     },
     {
       "model": "random_forest",
-      "mape": 5.714071528569708,
-      "seconds": 13.118958900042344
+      "mape": 5.625497737697103,
+      "seconds": 13.6391248999862
     },
     {
       "model": "svr",
-      "mape": 5.719794769077047,
-      "seconds": 66.16426520003006
+      "mape": 5.22374344466165,
+      "seconds": 70.07427039998583
     },
     {
       "model": "ridge_no_weather",
-      "mape": 5.546773005904214,
-      "seconds": 0.37313459999859333
+      "mape": 5.37168241258848,
+      "seconds": 0.8853581000003032
     }
   ]
 }

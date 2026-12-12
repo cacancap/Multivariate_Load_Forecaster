@@ -1,10 +1,16 @@
-"""Tests for Role B: 20-feature layout, 1h weather delay, and strict future-mutation invariance."""
+"""Tests for Role B: 28-feature layout, model-specific schemas, 1h weather delay, and future invariance."""
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
-from load_forecaster.tetouan.features.samples import BASE, WEATHER, build_samples, forecast_features
+from load_forecaster.tetouan.features.samples import (
+    BASE,
+    MODEL_FEATURES,
+    WEATHER,
+    build_samples,
+    forecast_features,
+)
 
 
 def _make_obs(hours: int = 240) -> pd.DataFrame:
@@ -26,17 +32,53 @@ def _make_obs(hours: int = 240) -> pd.DataFrame:
 
 
 def test_feature_order_and_weather_delay():
-    obs = _make_obs(220)
+    obs = _make_obs(240)
     origin = pd.Timestamp("2017-01-09 12:00")
     rows = forecast_features(obs, origin, zone="zone1")
     assert len(rows) == 24
     assert rows["horizon"].tolist() == list(range(1, 25))
-    assert len(BASE) == 15 and len(WEATHER) == 5
+    assert len(BASE) == 23 and len(WEATHER) == 5
     # Weather must come from T - 1h (11:00), NOT T (12:00)
     expected_temp = obs.loc[origin - pd.Timedelta(hours=1), "temperature"]
     assert np.allclose(rows["temperature_lag1h"].to_numpy(), expected_temp)
     # y_true must be NaN in live inference mode
     assert rows["y_true"].isna().all()
+
+
+def test_calendar_and_model_specific_features():
+    obs = _make_obs(240)
+    # 2017-01-08 is Sunday; horizons 1..11 stay on Sunday, 12..24 enter Monday 2017-01-09
+    origin = pd.Timestamp("2017-01-08 12:00")
+    rows = forecast_features(obs, origin, zone="zone1")
+    sunday_rows = rows.iloc[:11]
+    monday_rows = rows.iloc[11:]
+
+    assert (sunday_rows["target_dayofweek"] == 6.0).all()
+    assert (sunday_rows["is_sunday"] == 1.0).all()
+    assert (sunday_rows["is_weekend"] == 1.0).all()
+    assert (monday_rows["target_dayofweek"] == 0.0).all()
+    assert (monday_rows["is_sunday"] == 0.0).all()
+    assert (monday_rows["is_weekend"] == 0.0).all()
+
+    expected_hours = ((np.arange(1, 25) + 12) % 24).astype(float)
+    np.testing.assert_allclose(rows["target_hour"].to_numpy(), expected_hours)
+    np.testing.assert_allclose(
+        rows["hour_sin2"].to_numpy(), np.sin(2.0 * np.pi * 2 * expected_hours / 24.0), atol=1e-12
+    )
+    np.testing.assert_allclose(
+        rows["hour_cos3"].to_numpy(), np.cos(2.0 * np.pi * 3 * expected_hours / 24.0), atol=1e-12
+    )
+
+    all_cols = set(BASE + WEATHER)
+    for model_name, cols in MODEL_FEATURES.items():
+        assert set(cols).issubset(all_cols), model_name
+        assert "is_sunday" in cols
+    assert "target_hour" in MODEL_FEATURES["ridge"]
+    assert "target_hour" in MODEL_FEATURES["random_forest"]
+    assert "target_hour" not in MODEL_FEATURES["svr"]
+    assert "hour_sin2" in MODEL_FEATURES["svr"]
+    assert "hour_sin2" not in MODEL_FEATURES["ridge"]
+    assert not any(c in MODEL_FEATURES["ridge_no_weather"] for c in WEATHER)
 
 
 def test_future_mutation_invariance():

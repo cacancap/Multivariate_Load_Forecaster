@@ -1,12 +1,12 @@
 model,candidate_id,params,mape,seconds
-ridge,0,"{""alpha"": 0.1}",4.889265337506149,0.03754679998382926
-ridge,1,"{""alpha"": 1.0}",4.8926852931179345,0.047668599989265203
-ridge,2,"{""alpha"": 10.0}",4.963976376127338,0.04838729999028146
-ridge,3,"{""alpha"": 100.0}",5.866994757619751,0.041531599999871105
-random_forest,0,"{""max_depth"": 8, ""max_features"": 0.7, ""max_samples"": 0.8, ""min_samples_leaf"": 2, ""n_estimators"": 24}",6.001772408283372,1.9087263999972492
-random_forest,1,"{""max_depth"": 8, ""max_features"": 0.7, ""max_samples"": 0.8, ""min_samples_leaf"": 6, ""n_estimators"": 24}",5.924976011723918,1.8571429000003263
-random_forest,2,"{""max_depth"": 14, ""max_features"": 0.7, ""max_samples"": 0.8, ""min_samples_leaf"": 2, ""n_estimators"": 24}",6.033605345308726,2.5843772999942303
-random_forest,3,"{""max_depth"": 14, ""max_features"": 0.7, ""max_samples"": 0.8, ""min_samples_leaf"": 6, ""n_estimators"": 24}",5.8660191332890905,2.159835099999327
-svr,0,"{""C"": 1.0, ""epsilon"": 0.1, ""gamma"": ""scale""}",11.691490907758457,6.346460399974603
-svr,1,"{""C"": 3.0, ""epsilon"": 0.05, ""gamma"": 0.03}",10.638875324145108,18.342619799950626
-svr,2,"{""C"": 5.0, ""epsilon"": 0.08, ""gamma"": 0.05}",11.78046817111567,16.372234000009485
+ridge,0,"{""alpha"": 0.1}",4.673241928676144,0.16337019996717572
+ridge,1,"{""alpha"": 1.0}",4.678432908258903,0.15216190001228824
+ridge,2,"{""alpha"": 10.0}",4.76769063269897,0.1904729999951087
+ridge,3,"{""alpha"": 100.0}",5.6923539875485645,0.15264420001767576
+random_forest,0,"{""max_depth"": 8, ""max_features"": 0.7, ""max_samples"": 0.8, ""min_samples_leaf"": 2, ""n_estimators"": 24}",5.972959090212456,1.9879400000208989
+random_forest,1,"{""max_depth"": 8, ""max_features"": 0.7, ""max_samples"": 0.8, ""min_samples_leaf"": 6, ""n_estimators"": 24}",5.903837081707555,1.8727942999685183
+random_forest,2,"{""max_depth"": 14, ""max_features"": 0.7, ""max_samples"": 0.8, ""min_samples_leaf"": 2, ""n_estimators"": 24}",6.02517568067204,2.6936897999839857
+random_forest,3,"{""max_depth"": 14, ""max_features"": 0.7, ""max_samples"": 0.8, ""min_samples_leaf"": 6, ""n_estimators"": 24}",5.949558849120094,2.327606500010006
+svr,0,"{""C"": 1.0, ""epsilon"": 0.1, ""gamma"": ""scale""}",10.786619457100743,6.7630920999799855
+svr,1,"{""C"": 3.0, ""epsilon"": 0.05, ""gamma"": 0.03}",9.830463537490646,21.610612699994817
+svr,2,"{""C"": 5.0, ""epsilon"": 0.08, ""gamma"": 0.05}",11.470073791082017,16.771412800007965

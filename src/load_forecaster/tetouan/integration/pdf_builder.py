@@ -277,10 +277,11 @@ def build_pdf_report(root: Path) -> Path:
 
     # 5. Kiến trúc mã nguồn
     h1("5. Kiến trúc mã nguồn (5 gói chức năng tương ứng 5 thành viên A–E)")
+    n_features = len(features["all"])
     arch_rows = [
         ["data_eda/ (A)", "observations.py, eda.py", "Tải UCI 849, làm sạch 3 vùng, kiểm toán SHA-256, 4 biểu đồ EDA dev-only"],
-        ["features/ (B)", "samples.py", "Sinh bảng mẫu 20 đặc trưng + hàm forecast_features() dùng chung train/demo"],
-        ["models/ (C)", "train.py, predict.py", "Tìm tham số, train 24 bước Ridge/RF/SVR, lưu .joblib & chặn hồi tố"],
+        ["features/ (B)", "samples.py", f"Sinh bảng mẫu {n_features} đặc trưng + tập đặc trưng riêng theo từng mô hình + forecast_features()"],
+        ["models/ (C)", "train.py, predict.py", "Tìm tham số, train 24 bước Ridge (One-Hot giờ + is_sunday)/RF/SVR (Fourier đa bậc), lưu .joblib"],
         ["evaluation/ (D)", "splits.py, metrics.py", "Chia 80/20 + 3 CV gap >= 24h, 2 đối chứng, chấm tổng thể & giờ đỉnh/Q95"],
         ["integration/ (E)", "pipeline.py, report.py, pdf_builder.py, package.py", "CLI hợp nhất, kiểm chứng bất biến tương lai, Web Streamlit, PDF & ZIP"],
     ]
@@ -321,7 +322,7 @@ def build_pdf_report(root: Path) -> Path:
     p("<b>Bảng phân công và đóng góp thực tế của nhóm 5 thành viên:</b>", style_bold)
     contrib_rows = [
         ["A · Dữ liệu & EDA", "[Điền họ tên & MSSV]", "20%", "Chuẩn bị dữ liệu sạch 3 vùng, audit.json, 4 hình EDA, khảo sát nguồn VN"],
-        ["B · Đặc trưng", "[Điền họ tên & MSSV]", "20%", "Xây bảng mẫu 20 đặc trưng, hàm dùng chung train/demo, test chống rò rỉ"],
+        ["B · Đặc trưng", "[Điền họ tên & MSSV]", "20%", f"Xây bảng mẫu {n_features} đặc trưng & mã hóa riêng cho từng mô hình (One-Hot giờ/is_sunday/Fourier), test chống rò rỉ"],
         ["C · Mô hình", "[Điền họ tên & MSSV]", "20%", "Huấn luyện 24 bước Ridge/RF/SVR, tuning CV, lưu/nạp mô hình 3 vùng"],
         ["D · Kiểm định", "[Điền họ tên & MSSV]", "20%", "Chia tập 80/20 + 3 CV gap >= 24h, 2 đối chứng, chấm giờ đỉnh & tăng mạnh Q95"],
         ["E · Tích hợp & Nhóm trưởng", "[Điền họ tên & MSSV]", "20%", "Điều phối luồng A–E, Demo CLI & Web Streamlit, báo cáo PDF, ZIP & kịch bản"],

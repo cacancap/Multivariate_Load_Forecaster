@@ -10,10 +10,15 @@ import joblib
 import numpy as np
 import pandas as pd
 import sklearn
+from sklearn.compose import ColumnTransformer
+from sklearn.linear_model import Ridge
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from threadpoolctl import threadpool_limits
 
-from load_forecaster.models import build_model
+from load_forecaster.models import DEFAULTS, build_model
 from load_forecaster.resources import ResourceRecorder
+from load_forecaster.tetouan.features.samples import MODEL_FEATURES
 
 SEED = 42
 RF_THREADS = 4
@@ -77,12 +82,67 @@ def _fold_data(by_horizon: dict[int, pd.DataFrame], horizons: list[int], ranges:
     return blocks
 
 
-def _fit_predict(model: str, params: dict, block: tuple, ncols: int):
-    x, y, xv, keys, _ = block
+def _model_columns(model: str, features: dict, columns: list[str], base: list[str]) -> list[str]:
+    """Select the feature subset designed for `model`, falling back for custom synthetic inputs."""
+    spec = features.get("model_features")
+    if isinstance(spec, dict) and model in spec:
+        cols = list(spec[model])
+    elif model in MODEL_FEATURES and set(MODEL_FEATURES[model]).issubset(columns):
+        cols = list(MODEL_FEATURES[model])
+    else:
+        cols = list(base) if model == "ridge_no_weather" else list(columns)
+    missing = [c for c in cols if c not in columns]
+    if missing:
+        raise ValueError(f"Model {model!r} references missing columns: {missing}")
+    return cols
+
+
+def _build_tetouan_estimator(model: str, params: dict, used_cols: list[str]):
+    """Build an estimator with model-specific preprocessing (e.g. Ridge hour OHE + passthrough)."""
     family = "ridge" if model == "ridge_no_weather" else model
-    estimator = build_model(family, params, seed=SEED, threads=RF_THREADS)
-    estimator.fit(x[:, :ncols], y)
-    pred = estimator.predict(xv[:, :ncols])
+    if family != "ridge":
+        return build_model(family, params, seed=SEED, threads=RF_THREADS)
+
+    settings = {**DEFAULTS["ridge"], **(params or {})}
+    transformers = []
+    handled: set[int] = set()
+    if "target_hour" in used_cols:
+        hour_idx = used_cols.index("target_hour")
+        handled.add(hour_idx)
+        transformers.append(
+            (
+                "hour_ohe",
+                OneHotEncoder(
+                    categories=[[float(h) for h in range(24)]],
+                    drop="first",
+                    sparse_output=False,
+                ),
+                [hour_idx],
+            )
+        )
+    binary_indices = [
+        used_cols.index(col) for col in ("is_sunday", "is_weekend") if col in used_cols
+    ]
+    if binary_indices:
+        handled.update(binary_indices)
+        transformers.append(("binary", "passthrough", binary_indices))
+    numeric_indices = [i for i in range(len(used_cols)) if i not in handled]
+    if numeric_indices:
+        transformers.append(("num", StandardScaler(), numeric_indices))
+    return make_pipeline(ColumnTransformer(transformers), Ridge(**settings))
+
+
+def _fit_predict(
+    model: str,
+    params: dict,
+    block: tuple,
+    col_indices: list[int],
+    used_cols: list[str],
+):
+    x, y, xv, keys, _ = block
+    estimator = _build_tetouan_estimator(model, params, used_cols)
+    estimator.fit(x[:, col_indices], y)
+    pred = estimator.predict(xv[:, col_indices])
     yv = keys["y_true"].to_numpy()
     nz = yv != 0
     if not nz.any() or not np.isfinite(pred).all():
@@ -99,18 +159,24 @@ def _choose(trials: list[dict]) -> dict:
     )
 
 
-def _search(folds: dict[int, dict], columns: list[str], out: Path) -> dict[str, dict]:
+def _search(
+    folds: dict[int, dict],
+    columns: list[str],
+    model_cols: dict[str, list[str]],
+    out: Path,
+) -> dict[str, dict]:
     best = {}
     trial_log = []
-    ncols = len(columns)
     for model, candidates in GRID.items():
+        used_cols = model_cols[model]
+        col_indices = [columns.index(c) for c in used_cols]
         summary = []
         for idx, params in enumerate(candidates):
             t0 = time.perf_counter()
             mapes = []
             for fold_blocks in folds.values():
                 for h in SEARCH_HORIZONS:
-                    _, _, mape = _fit_predict(model, params, fold_blocks[h], ncols)
+                    _, _, mape = _fit_predict(model, params, fold_blocks[h], col_indices, used_cols)
                     mapes.append(mape)
             elapsed = time.perf_counter() - t0
             row = {
@@ -135,7 +201,7 @@ def _run_models(
     models: list[str],
     params: dict[str, dict],
     columns: list[str],
-    base: list[str],
+    model_cols: dict[str, list[str]],
     zone: str,
     out: Path,
     recorder: ResourceRecorder,
@@ -149,14 +215,16 @@ def _run_models(
 
     for model in models:
         family = "ridge" if model == "ridge_no_weather" else model
-        used_cols = base if model == "ridge_no_weather" else columns
-        ncols = len(used_cols)
+        used_cols = model_cols[model]
+        col_indices = [columns.index(c) for c in used_cols]
         mapes = []
         t0 = time.perf_counter()
         with recorder.stage(f"{split_name}/{model}"):
             for fold_id, fold_blocks in folds.items():
                 for h, block in fold_blocks.items():
-                    estimator, pred, mape = _fit_predict(model, params[family], block, ncols)
+                    estimator, pred, mape = _fit_predict(
+                        model, params[family], block, col_indices, used_cols
+                    )
                     mapes.append(mape)
                     keys = block[3].copy()
                     keys["zone"] = zone
@@ -224,6 +292,8 @@ def train_zone(
     }
 
     profile = "smoke" if smoke else "full"
+    models = ["ridge"] if smoke else [*GRID, "ridge_no_weather"]
+    model_cols = {m: _model_columns(m, features, columns, base) for m in models}
     digest = hashlib.sha256(
         pd.util.hash_pandas_object(f[KEY + required], index=False).to_numpy().tobytes()
     ).hexdigest()
@@ -234,6 +304,7 @@ def train_zone(
         "grid": GRID,
         "columns": columns,
         "base": base,
+        "model_features": model_cols,
         "splits": json.loads(json.dumps(splits, default=str)),
         "sklearn_version": sklearn.__version__,
         "samples_sha256": digest,
@@ -247,7 +318,6 @@ def train_zone(
         raise ValueError("Existing selection belongs to different data, zone, or settings.")
 
     recorder = ResourceRecorder()
-    models = ["ridge"] if smoke else [*GRID, "ridge_no_weather"]
     with threadpool_limits(limits=1):
         if frozen:
             params = frozen["params"]
@@ -255,10 +325,10 @@ def train_zone(
             params = {"ridge": {"alpha": 1.0}}
         else:
             with recorder.stage("validation/search"):
-                params = _search(folds, columns, out)
+                params = _search(folds, columns, model_cols, out)
 
         val, ranking = _run_models(
-            folds, "validation", models, params, columns, base, zone, out, recorder, save=smoke
+            folds, "validation", models, params, columns, model_cols, zone, out, recorder, save=smoke
         )
         if not frozen:
             winner = _choose([r for r in ranking if r["model"] != "ridge_no_weather"])
@@ -278,7 +348,7 @@ def train_zone(
         else:
             holdout = {0: _fold_data(by_horizon, horizons, splits["test"], columns)}
             test, _ = _run_models(
-                holdout, "test", models, params, columns, base, zone, out, recorder, save=True
+                holdout, "test", models, params, columns, model_cols, zone, out, recorder, save=True
             )
             predictions = pd.concat([val, test], ignore_index=True)
 
