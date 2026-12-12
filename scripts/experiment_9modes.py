@@ -5,6 +5,8 @@ All outputs are written to outputs/tetouan_exp_9modes/.
 """
 from __future__ import annotations
 
+import argparse
+import functools
 import json
 import sys
 import time
@@ -42,6 +44,17 @@ from load_forecaster.tetouan.models.train import (
 
 OUT_DIR = ROOT / "outputs" / "tetouan_exp_9modes"
 RF_THREADS_WORKER = 2
+RF_TEST_N_ESTIMATORS = 200
+
+SVR_GRID = [
+    {"C": c, "epsilon": e, "gamma": "scale"}
+    for c in (0.1, 0.3, 1.0, 3.0)
+    for e in (0.05, 0.1, 0.2)
+] + [
+    {"C": 3.0, "epsilon": 0.05, "gamma": 0.03},
+    {"C": 5.0, "epsilon": 0.08, "gamma": 0.05},
+]
+EXP_GRID = {**GRID, "svr": SVR_GRID}
 
 RAW_CD1_COLS = [
     "load_now",
@@ -294,12 +307,13 @@ def _search_config(
     cfg_name: str,
     folds: dict[int, dict],
     all_cols: list[str],
-) -> dict:
+    zone: str = "",
+) -> tuple[dict, list[dict]]:
     spec = CONFIG_SPECS[cfg_name]
     family = spec["family"]
     col_indices = [all_cols.index(c) for c in spec["cols"]]
     summary = []
-    for params in GRID[family]:
+    for params in EXP_GRID[family]:
         t0 = time.perf_counter()
         mapes = []
         for fold_blocks in folds.values():
@@ -314,7 +328,24 @@ def _search_config(
                 "_raw_params": params,
             }
         )
-    return _choose(summary)["_raw_params"]
+    chosen = _choose(summary)["_raw_params"]
+    trial_rows = [
+        {
+            "zone": zone,
+            "config": cfg_name,
+            "family": family,
+            "mode": spec["mode"],
+            "C": row["_raw_params"].get("C"),
+            "epsilon": row["_raw_params"].get("epsilon"),
+            "gamma": str(row["_raw_params"].get("gamma")),
+            "params": json.dumps(row["_raw_params"], sort_keys=True),
+            "search_cv_mape": row["mape"],
+            "search_seconds": row["seconds"],
+            "selected": row["_raw_params"] == chosen,
+        }
+        for row in summary
+    ]
+    return chosen, trial_rows
 
 
 def _run_config(
@@ -345,12 +376,9 @@ def _run_config(
     return pd.concat(parts, ignore_index=True), float(np.mean(mapes)), float(time.perf_counter() - t0)
 
 
-def _run_zone(zone: str) -> dict:
-    t_zone = time.perf_counter()
+def _load_zone_frames(zone: str, horizons: list[int]):
     splits = json.loads((ROOT / "data/tetouan/splits.json").read_text(encoding="utf-8"))
     orig_features = json.loads((ROOT / "data/tetouan/features.json").read_text(encoding="utf-8"))
-
-    horizons = list(range(1, 25))
     all_cfg_cols = sorted(set().union(*(spec["cols"] for spec in CONFIG_SPECS.values())))
     eligibility_cols = list(dict.fromkeys([*orig_features["all"], *all_cfg_cols, "y_true", "day_lag", "week_lag"]))
 
@@ -358,59 +386,25 @@ def _run_zone(zone: str) -> dict:
     samples = _add_derived_features(raw_samples)
     f = samples.loc[samples["horizon"].isin(horizons)].copy()
     f = f.loc[np.isfinite(f[eligibility_cols].to_numpy(dtype=float)).all(axis=1)]
-
     by_horizon = {
         int(h): group.set_index("origin_time", drop=False).sort_index()
         for h, group in f.groupby("horizon")
     }
-    folds = {i: _fold_data(by_horizon, horizons, bounds, all_cfg_cols) for i, bounds in enumerate(splits["folds"], 1)}
-    holdout = {0: _fold_data(by_horizon, horizons, splits["test"], all_cfg_cols)}
+    return splits, orig_features, samples, all_cfg_cols, by_horizon
 
-    test_parts = []
-    selection_info = {}
 
-    with threadpool_limits(limits=1):
-        for cfg_name in CONFIG_SPECS:
-            best_params = _search_config(cfg_name, folds, all_cfg_cols)
-            _, cv_mape, cv_secs = _run_config(cfg_name, folds, "validation", best_params, all_cfg_cols, zone)
-            test_df, test_mape, test_secs = _run_config(cfg_name, holdout, "test", best_params, all_cfg_cols, zone)
-            test_parts.append(test_df)
-            selection_info[cfg_name] = {
-                "mode": CONFIG_SPECS[cfg_name]["mode"],
-                "family": CONFIG_SPECS[cfg_name]["family"],
-                "residual": CONFIG_SPECS[cfg_name]["residual"],
-                "params": best_params,
-                "cv_mape": cv_mape,
-                "cv_seconds": cv_secs,
-                "test_mape_raw": test_mape,
-                "test_seconds": test_secs,
-            }
-            print(
-                f"[{zone}] {cfg_name}: CV={cv_mape:.3f}% ({cv_secs:.1f}s) | Test={test_mape:.3f}% | params={best_params}",
-                flush=True,
-            )
-
-    test_preds = pd.concat(test_parts, ignore_index=True)
-    base_keys = samples.loc[samples["horizon"].isin(horizons), [*KEY, "y_true", "day_lag", "week_lag"]].copy()
-    base_keys = base_keys.rename(columns={"day_lag": "day_prior", "week_lag": "week_prior"})
-    wide = test_preds.pivot(index=KEY, columns="model", values="y_pred").reset_index()
-    joined = wide.merge(base_keys, on=KEY, how="inner")
-
-    compare_models = [*CONFIG_SPECS.keys(), "day_prior", "week_prior"]
-    req_cols = ["y_true", *compare_models]
-    eligible = joined.loc[np.isfinite(joined[req_cols].to_numpy(dtype=float)).all(axis=1)].copy()
-    win_counts = eligible.groupby("origin_time")["horizon"].transform("nunique")
-    common = eligible.loc[win_counts == len(horizons)].copy()
-
-    scheduled_origins = pd.date_range(splits["test"]["eval_start"], splits["test"]["eval_end"], freq="h")
-    expected_n = len(scheduled_origins) * len(horizons)
+def _score_zone_common(
+    zone: str,
+    samples: pd.DataFrame,
+    orig_features: dict,
+    splits: dict,
+    common: pd.DataFrame,
+    horizons: list[int],
+    compare_models: list[str],
+    expected_n: int,
+) -> dict:
     n_windows = int(common["origin_time"].nunique())
     cov = float(len(common) / expected_n)
-
-    if len(common) != 41376 or n_windows != 1724:
-        raise AssertionError(f"{zone}: expected 41376 / 1724, got {len(common)} / {n_windows}")
-
-    common.to_parquet(OUT_DIR / f"test_predictions_{zone}.parquet", index=False)
 
     # Hourly delta series and train-only thresholds
     hourly_obs = (
@@ -497,10 +491,7 @@ def _run_zone(zone: str) -> dict:
                 }
             )
 
-    print(f"[{zone}] ALL 9 CONFIGS DONE in {time.perf_counter() - t_zone:.1f}s", flush=True)
     return {
-        "zone": zone,
-        "selection": selection_info,
         "summary_rows": summary_rows,
         "critical_rows": critical_rows,
         "horizon_rows": horizon_rows,
@@ -509,12 +500,206 @@ def _run_zone(zone: str) -> dict:
     }
 
 
+def _run_svr_single(task: tuple[str, str]) -> dict:
+    zone, cfg_name = task
+    horizons = list(range(1, 25))
+    splits, _, _, all_cfg_cols, by_horizon = _load_zone_frames(zone, horizons)
+    folds = {i: _fold_data(by_horizon, horizons, bounds, all_cfg_cols) for i, bounds in enumerate(splits["folds"], 1)}
+    holdout = {0: _fold_data(by_horizon, horizons, splits["test"], all_cfg_cols)}
+
+    with threadpool_limits(limits=1):
+        best_params, trial_rows = _search_config(cfg_name, folds, all_cfg_cols, zone=zone)
+        _, cv_mape, cv_secs = _run_config(cfg_name, folds, "validation", best_params, all_cfg_cols, zone)
+        test_df, test_mape, test_secs = _run_config(cfg_name, holdout, "test", best_params, all_cfg_cols, zone)
+
+    print(
+        f"[{zone}] {cfg_name} (SVR expanded): CV={cv_mape:.3f}% ({cv_secs:.1f}s) | "
+        f"Test={test_mape:.3f}% ({test_secs:.1f}s) | params={best_params}",
+        flush=True,
+    )
+    return {
+        "zone": zone,
+        "cfg_name": cfg_name,
+        "selection": {
+            "mode": CONFIG_SPECS[cfg_name]["mode"],
+            "family": CONFIG_SPECS[cfg_name]["family"],
+            "residual": CONFIG_SPECS[cfg_name]["residual"],
+            "params": best_params,
+            "test_params": dict(best_params),
+            "cv_mape": cv_mape,
+            "cv_seconds": cv_secs,
+            "test_mape_raw": test_mape,
+            "test_seconds": test_secs,
+        },
+        "test_df": test_df[[*KEY, "y_pred"]],
+        "trials": trial_rows,
+    }
+
+
+def _run_zone(zone: str, rf_only: bool = False) -> dict:
+    t_zone = time.perf_counter()
+    horizons = list(range(1, 25))
+    splits, orig_features, samples, all_cfg_cols, by_horizon = _load_zone_frames(zone, horizons)
+    holdout = {0: _fold_data(by_horizon, horizons, splits["test"], all_cfg_cols)}
+    scheduled_origins = pd.date_range(splits["test"]["eval_start"], splits["test"]["eval_end"], freq="h")
+    expected_n = len(scheduled_origins) * len(horizons)
+    compare_models = [*CONFIG_SPECS.keys(), "day_prior", "week_prior"]
+    svr_trials = []
+
+    if rf_only:
+        existing_sel = json.loads((OUT_DIR / "selection_9modes.json").read_text(encoding="utf-8"))
+        selection_info = existing_sel[zone]["configs"]
+        common = pd.read_parquet(OUT_DIR / f"test_predictions_{zone}.parquet")
+        n_windows = int(common["origin_time"].nunique())
+        if len(common) != 41376 or n_windows != 1724:
+            raise AssertionError(f"{zone}: expected 41376 / 1724, got {len(common)} / {n_windows}")
+
+        common_key_index = pd.MultiIndex.from_frame(common[KEY])
+        with threadpool_limits(limits=1):
+            for cfg_name in ("rf_cd1", "rf_cd2", "rf_cd3"):
+                best_params = dict(selection_info[cfg_name]["params"])
+                test_params = {**best_params, "n_estimators": RF_TEST_N_ESTIMATORS}
+                test_df, test_mape, test_secs = _run_config(
+                    cfg_name, holdout, "test", test_params, all_cfg_cols, zone
+                )
+                aligned = test_df.set_index(KEY)["y_pred"].reindex(common_key_index).to_numpy(dtype=float)
+                if not np.isfinite(aligned).all():
+                    raise ValueError(f"{zone}/{cfg_name}: non-finite aligned RF predictions")
+                common[cfg_name] = aligned
+                selection_info[cfg_name]["test_params"] = test_params
+                selection_info[cfg_name]["test_mape_raw"] = test_mape
+                selection_info[cfg_name]["test_seconds"] = test_secs
+                print(
+                    f"[{zone}] {cfg_name} (RF refit n_estimators={RF_TEST_N_ESTIMATORS}): "
+                    f"Test={test_mape:.3f}% ({test_secs:.1f}s)",
+                    flush=True,
+                )
+    else:
+        folds = {i: _fold_data(by_horizon, horizons, bounds, all_cfg_cols) for i, bounds in enumerate(splits["folds"], 1)}
+        test_parts = []
+        selection_info = {}
+
+        with threadpool_limits(limits=1):
+            for cfg_name in CONFIG_SPECS:
+                best_params, trials = _search_config(cfg_name, folds, all_cfg_cols, zone=zone)
+                if CONFIG_SPECS[cfg_name]["family"] == "svr":
+                    svr_trials.extend(trials)
+                _, cv_mape, cv_secs = _run_config(cfg_name, folds, "validation", best_params, all_cfg_cols, zone)
+                test_params = (
+                    {**best_params, "n_estimators": RF_TEST_N_ESTIMATORS}
+                    if CONFIG_SPECS[cfg_name]["family"] == "random_forest"
+                    else dict(best_params)
+                )
+                test_df, test_mape, test_secs = _run_config(
+                    cfg_name, holdout, "test", test_params, all_cfg_cols, zone
+                )
+                test_parts.append(test_df)
+                selection_info[cfg_name] = {
+                    "mode": CONFIG_SPECS[cfg_name]["mode"],
+                    "family": CONFIG_SPECS[cfg_name]["family"],
+                    "residual": CONFIG_SPECS[cfg_name]["residual"],
+                    "params": best_params,
+                    "test_params": test_params,
+                    "cv_mape": cv_mape,
+                    "cv_seconds": cv_secs,
+                    "test_mape_raw": test_mape,
+                    "test_seconds": test_secs,
+                }
+                print(
+                    f"[{zone}] {cfg_name}: CV={cv_mape:.3f}% ({cv_secs:.1f}s) | Test={test_mape:.3f}% | params={best_params}",
+                    flush=True,
+                )
+
+        test_preds = pd.concat(test_parts, ignore_index=True)
+        base_keys = samples.loc[samples["horizon"].isin(horizons), [*KEY, "y_true", "day_lag", "week_lag"]].copy()
+        base_keys = base_keys.rename(columns={"day_lag": "day_prior", "week_lag": "week_prior"})
+        wide = test_preds.pivot(index=KEY, columns="model", values="y_pred").reset_index()
+        joined = wide.merge(base_keys, on=KEY, how="inner")
+
+        req_cols = ["y_true", *compare_models]
+        eligible = joined.loc[np.isfinite(joined[req_cols].to_numpy(dtype=float)).all(axis=1)].copy()
+        win_counts = eligible.groupby("origin_time")["horizon"].transform("nunique")
+        common = eligible.loc[win_counts == len(horizons)].copy()
+
+        n_windows = int(common["origin_time"].nunique())
+        if len(common) != 41376 or n_windows != 1724:
+            raise AssertionError(f"{zone}: expected 41376 / 1724, got {len(common)} / {n_windows}")
+
+    common.to_parquet(OUT_DIR / f"test_predictions_{zone}.parquet", index=False)
+    scored = _score_zone_common(zone, samples, orig_features, splits, common, horizons, compare_models, expected_n)
+
+    print(f"[{zone}] ALL 9 CONFIGS DONE in {time.perf_counter() - t_zone:.1f}s", flush=True)
+    return {
+        "zone": zone,
+        "selection": selection_info,
+        "svr_trials": svr_trials,
+        **scored,
+    }
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Run 9-mode Tetouan forecasting experiment.")
+    parser.add_argument(
+        "--rf-only",
+        action="store_true",
+        help="Refit only Random Forest (rf_cd1/cd2/cd3) on Test with n_estimators=200 using saved selection_9modes.json.",
+    )
+    parser.add_argument(
+        "--svr-only",
+        action="store_true",
+        help="Re-run SVR (svr_cd1/cd2/cd3) CV grid search and Test refit with expanded SVR_GRID across all 3 zones.",
+    )
+    args = parser.parse_args()
+    if args.rf_only and args.svr_only:
+        raise ValueError("Specify at most one of --rf-only and --svr-only")
+
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     t_all = time.perf_counter()
 
-    with ProcessPoolExecutor(max_workers=3) as pool:
-        results = list(pool.map(_run_zone, ZONES))
+    if args.svr_only:
+        tasks = [(z, c) for z in ZONES for c in ("svr_cd1", "svr_cd2", "svr_cd3")]
+        with ProcessPoolExecutor(max_workers=6) as pool:
+            svr_outputs = list(pool.map(_run_svr_single, tasks))
+
+        svr_trials = [row for out in svr_outputs for row in out["trials"]]
+        pd.DataFrame(svr_trials).to_csv(OUT_DIR / "svr_grid_search.csv", index=False)
+
+        existing_sel = json.loads((OUT_DIR / "selection_9modes.json").read_text(encoding="utf-8"))
+        horizons = list(range(1, 25))
+        compare_models = [*CONFIG_SPECS.keys(), "day_prior", "week_prior"]
+        results = []
+        for zone in ZONES:
+            splits, orig_features, samples, _, _ = _load_zone_frames(zone, horizons)
+            scheduled_origins = pd.date_range(splits["test"]["eval_start"], splits["test"]["eval_end"], freq="h")
+            expected_n = len(scheduled_origins) * len(horizons)
+            common = pd.read_parquet(OUT_DIR / f"test_predictions_{zone}.parquet")
+            if len(common) != 41376 or int(common["origin_time"].nunique()) != 1724:
+                raise AssertionError(f"{zone}: unexpected shape in saved test_predictions_{zone}.parquet")
+            common_key_index = pd.MultiIndex.from_frame(common[KEY])
+            selection_info = existing_sel[zone]["configs"]
+
+            for out in svr_outputs:
+                if out["zone"] != zone:
+                    continue
+                cfg_name = out["cfg_name"]
+                aligned = out["test_df"].set_index(KEY)["y_pred"].reindex(common_key_index).to_numpy(dtype=float)
+                if not np.isfinite(aligned).all():
+                    raise ValueError(f"{zone}/{cfg_name}: non-finite aligned SVR predictions")
+                common[cfg_name] = aligned
+                selection_info[cfg_name] = out["selection"]
+
+            common.to_parquet(OUT_DIR / f"test_predictions_{zone}.parquet", index=False)
+            scored = _score_zone_common(
+                zone, samples, orig_features, splits, common, horizons, compare_models, expected_n
+            )
+            results.append({"zone": zone, "selection": selection_info, **scored})
+    else:
+        worker = functools.partial(_run_zone, rf_only=args.rf_only)
+        with ProcessPoolExecutor(max_workers=3) as pool:
+            results = list(pool.map(worker, ZONES))
+        svr_trials = [row for res in results for row in res.get("svr_trials", [])]
+        if svr_trials:
+            pd.DataFrame(svr_trials).to_csv(OUT_DIR / "svr_grid_search.csv", index=False)
 
     summary_rows = [r for res in results for r in res["summary_rows"]]
     critical_rows = [r for res in results for r in res["critical_rows"]]
