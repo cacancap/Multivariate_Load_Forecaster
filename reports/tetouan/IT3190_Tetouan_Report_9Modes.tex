@@ -332,7 +332,7 @@ Fold 3 (Val) & \texttt{01/01 00:00} $\to$ \texttt{20/09 03:00} & 6.292 & 6.124 &
 \item \textbf{Bước nhảy chế độ Chủ nhật $\to$ Thứ 2 \& hiện tượng Ramadan:} Tại cửa sổ 26/03 12:00, phụ tải tăng +12.280 trong khung 18h$\to$19h, nhưng \texttt{day\_prior} sai nặng nhất vào \textbf{08:00 sáng Thứ 2 (27/03)} vì bê mức tải thấp sáng Chủ nhật áp sang Thứ 2 (lệch 6.177). Ngoài ra, trong tháng Ramadan (27/05--26/06), phụ tải 0--3h sáng tăng 27--55\% và nằm trọn trong tập phát triển: nhóm quyết định \textbf{không gắn cờ \texttt{is\_ramadan}} (vì sự kiện chỉ xuất hiện một lần trong tập train nên cờ đó không thể tổng quát hóa sang cuối năm), đồng thời \textbf{giữ nguyên toàn bộ dữ liệu gốc khi huấn luyện} (không xóa hay lọc bỏ) để bảo toàn sự kiện thực tế, trong khi khung học phần dư $\Delta y_{T+h}$ tự hấp thụ phần lớn độ dịch chuyển nền kéo dài nhiều ngày liên tiếp.
 \end{enumerate}
 
-\subsection{Phát hiện lỗi cảm biến và quyết định loại bỏ thuộc tính rủi ro}
+\subsection{Phát hiện dấu hiệu bất thường cảm biến và đề xuất loại bỏ thuộc tính rủi ro}
 
 \begin{itemize}
 \item \textbf{Loại bỏ \texttt{wind\_speed\_lag1h}:} Trung vị theo tháng của \texttt{wind\_speed} ở mức \textbf{0,08} (tháng 1--6) nhưng nhảy vọt gần 60 lần lên \textbf{4,91} trong tháng 7--10 (trùng mùa nắng nóng và trọn 3 fold validation), kèm 6 đoạn đứng giá trị $\ge 1\text{h}$. Chỉ riêng số liệu trên 80\% tập phát triển đã đủ kết luận đây là lỗi chuyển bậc cảm biến/hiệu chuẩn gây dịch chuyển phân phối nghiêm trọng nếu đưa vào dự báo.
