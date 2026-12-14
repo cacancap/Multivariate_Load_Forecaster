@@ -41,11 +41,11 @@ if not exist "data\tetouan\observations.parquet" (
     )
 )
 
-if not exist "outputs\tetouan\zone1\full\latest.txt" (
-    echo [INFO] Training full Tetouan models ^(Zones 1-3^)... This may take a few minutes.
-    "%PY_EXE%" scripts\tetouan.py full --zone all
+if not exist "outputs\tetouan_exp_9modes\summary_9modes.csv" (
+    echo [INFO] Running 9-modes Tetouan experiment ^(Zones 1-3^)... This may take a few minutes.
+    "%PY_EXE%" scripts\experiment_9modes.py
     if errorlevel 1 (
-        echo [ERROR] Failed to train full Tetouan models.
+        echo [ERROR] Failed to run 9-modes Tetouan experiment.
         pause
         exit /b 1
     )
