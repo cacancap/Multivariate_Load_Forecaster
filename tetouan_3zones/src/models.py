@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 import numpy as np
 import pandas as pd
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
-from sklearn.linear_model import Ridge
+from sklearn.linear_model import Ridge, RidgeCV
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from xgboost import XGBRegressor
 
 BASELINE_LAGS: dict[str, int] = {
     "naive_24h": 24,
@@ -93,3 +96,107 @@ def build_model_v2(model_name: str, random_state: int = 42):
             random_state=random_state,
         )
     return build_model(model_name, random_state=random_state)
+
+
+MODEL_NAMES_V3: tuple[str, ...] = ("ridge", "random_forest", "hist_gbm", "xgboost")
+_BINARY_FLAGS_V3 = {"target_is_sunday", "target_is_monday", "anchor_is_sunday"}
+
+
+class _RidgeV3FeatureTransformer(BaseEstimator, TransformerMixin):
+    """Mã hóa OneHot theo giờ, tạo tương tác giờ x Chủ nhật/Thứ Hai và chuẩn hóa biến liên tục."""
+
+    def __init__(self, feature_names: Sequence[str]):
+        self.feature_names = list(feature_names)
+
+    def fit(self, X, y=None):
+        arr = np.asarray(X, dtype=float)
+        name_to_idx = {name: i for i, name in enumerate(self.feature_names)}
+
+        self.hour_idx_ = name_to_idx["target_hour"]
+        self.sunday_idx_ = name_to_idx["target_is_sunday"]
+        self.monday_idx_ = name_to_idx["target_is_monday"]
+        self.binary_idxs_ = [
+            i for i, name in enumerate(self.feature_names) if name in _BINARY_FLAGS_V3
+        ]
+        self.cont_idxs_ = [
+            i
+            for i, name in enumerate(self.feature_names)
+            if name != "target_hour" and name not in _BINARY_FLAGS_V3
+        ]
+
+        self.encoder_ = OneHotEncoder(
+            categories=[list(range(24))],
+            drop="first",
+            sparse_output=False,
+            handle_unknown="ignore",
+        )
+        self.encoder_.fit(arr[:, [self.hour_idx_]])
+
+        self.scaler_ = StandardScaler()
+        self.scaler_.fit(arr[:, self.cont_idxs_])
+        return self
+
+    def transform(self, X):
+        arr = np.asarray(X, dtype=float)
+        cont_scaled = self.scaler_.transform(arr[:, self.cont_idxs_])
+        bin_vals = arr[:, self.binary_idxs_]
+        hour_ohe = self.encoder_.transform(arr[:, [self.hour_idx_]])
+
+        sunday_inter = hour_ohe * arr[:, [self.sunday_idx_]]
+        monday_inter = hour_ohe * arr[:, [self.monday_idx_]]
+        return np.hstack([cont_scaled, bin_vals, hour_ohe, sunday_inter, monday_inter])
+
+
+def _build_ridge_v3_pipeline(
+    feature_names: Sequence[str],
+    alphas: tuple[float, ...] = (0.1, 1.0, 10.0, 50.0, 100.0),
+) -> Pipeline:
+    """Pipeline RidgeCV với OneHot giờ đích, tương tác Chủ nhật/Thứ Hai và StandardScaler."""
+    return Pipeline([
+        ("prep", _RidgeV3FeatureTransformer(list(feature_names))),
+        ("regressor", RidgeCV(alphas=alphas)),
+    ])
+
+
+def build_model_v3(
+    model_name: str,
+    feature_names: Sequence[str] | None = None,
+    random_state: int = 42,
+):
+    """Factory mô hình cho vòng khảo nghiệm v3 (RidgeCV + RF + HistGBM + XGBoost)."""
+    if model_name == "ridge":
+        if feature_names is None:
+            raise ValueError("build_model_v3('ridge') yêu cầu truyền `feature_names`!")
+        return _build_ridge_v3_pipeline(feature_names)
+    if model_name == "random_forest":
+        return RandomForestRegressor(
+            n_estimators=60,
+            max_depth=10,
+            min_samples_leaf=5,
+            max_features=0.7,
+            n_jobs=4,
+            random_state=random_state,
+        )
+    if model_name == "hist_gbm":
+        return HistGradientBoostingRegressor(
+            max_iter=120,
+            learning_rate=0.06,
+            max_leaf_nodes=31,
+            min_samples_leaf=20,
+            l2_regularization=1.0,
+            random_state=random_state,
+        )
+    if model_name == "xgboost":
+        return XGBRegressor(
+            n_estimators=120,
+            max_depth=5,
+            learning_rate=0.05,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            reg_lambda=5.0,
+            tree_method="hist",
+            n_jobs=4,
+            random_state=random_state,
+            verbosity=0,
+        )
+    raise ValueError(f"model_name không hợp lệ: {model_name}")
