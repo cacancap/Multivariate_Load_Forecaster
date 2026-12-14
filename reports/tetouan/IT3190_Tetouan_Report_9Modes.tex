@@ -235,10 +235,30 @@ Nghiên cứu sử dụng bộ dữ liệu \textbf{Power Consumption of Tetouan 
 \end{itemize}
 
 \subsection{Kiểm toán chất lượng và quy tắc làm sạch R1--R7}
+\begin{table}[H]
+\centering
+\caption*{\textbf{Bảng 1:} Quy tắc làm sạch và số lần áp dụng trên dữ liệu thật {(nhật ký: \texttt{cleaning\_log.json})}}
+\begingroup\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{L{0.9cm} L{7.0cm} L{5.8cm} R{1.4cm}}
+\toprule
+\textbf{Mã} & \textbf{Tình huống} & \textbf{Cách xử lý} & \textbf{Số lần} \\
+\midrule
+R1 & Thời gian không đọc được & Bỏ dòng & 0 \\
+R2 & Mốc lệch lưới 10 phút (ví dụ 00:05) & Bỏ dòng & 0 \\
+R3 & Mốc trùng, \textbf{giá trị giống hệt} & Giữ một bản & 0 \\
+R3 & Mốc trùng, \textbf{giá trị khác nhau} & Giữ mốc, đặt mọi giá trị = NaN (không biết bản nào đúng) & 0 \\
+R4 & Ô trống, không phải số & NaN & 0 \\
+R5 & Vô hạn; tải $\le 0$; nhiệt độ ngoài $[-10, 50]$; độ ẩm ngoài $[0, 100]$; gió ngoài $[0, 50]$; bức xạ ngoài $[0, 1500]$ & NaN & 0 \\
+R6 & Mốc 10 phút bị thiếu & Thêm mốc với giá trị NaN, \texttt{source\_line} = \texttt{\textless NA\textgreater} & 0 \\
+R7 & Sự kiện đã kiểm chứng & \textbf{Giữ giá trị}, ghi \texttt{event\_id} & 173 mốc \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
 
 \begin{table}[H]
 \centering
-\caption*{\textbf{Bảng 1:} Thống kê mô tả các biến trong bộ dữ liệu Tetouan ($N = 52.416$ mốc 10 phút)}
+\caption*{\textbf{Bảng 2:} Thống kê mô tả các biến trong bộ dữ liệu Tetouan ($N = 52.416$ mốc 10 phút)}
 \begingroup\scriptsize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.18}
 \begin{tabular}{L{2.95cm} L{1.46cm} R{1.43cm} R{1.43cm} R{1.45cm} R{1.43cm} R{1.43cm} L{3.10cm}}
 \toprule
@@ -282,7 +302,7 @@ Nếu chỉ cắt một đoạn Validation duy nhất ở cuối phần phát tr
 
 \begin{table}[H]
 \centering
-\caption*{\textbf{Bảng 2:} Ranh giới thời gian chính xác của 3 fold Validation và tập Test (Tetouan 2017)}
+\caption*{\textbf{Bảng 3:} Ranh giới thời gian chính xác của 3 fold Validation và tập Test (Tetouan 2017)}
 \begingroup\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.18}
 \begin{tabular}{L{1.86cm} L{4.14cm} R{1.62cm} R{1.58cm} L{3.83cm} R{1.99cm}}
 \toprule
@@ -334,18 +354,84 @@ Fold 3 (Val) & \texttt{01/01 00:00} $\to$ \texttt{20/09 03:00} & 6.292 & 6.124 &
 
 \subsection{Phát hiện dấu hiệu bất thường cảm biến và đề xuất loại bỏ thuộc tính rủi ro}
 
-\begin{itemize}
-\item \textbf{Loại bỏ \texttt{wind\_speed\_lag1h}:} Trung vị theo tháng của \texttt{wind\_speed} ở mức \textbf{0,08} (tháng 1--6) nhưng nhảy vọt gần 60 lần lên \textbf{4,91} trong tháng 7--10 (trùng mùa nắng nóng và trọn 3 fold validation), kèm 6 đoạn đứng giá trị $\ge 1\text{h}$. Chỉ riêng số liệu trên 80\% tập phát triển đã đủ kết luận đây là lỗi chuyển bậc cảm biến/hiệu chuẩn gây dịch chuyển phân phối nghiêm trọng nếu đưa vào dự báo.
-\item \textbf{Loại bỏ \texttt{year\_sin}, \texttt{year\_cos} (từ CĐ2):} Do dữ liệu chỉ phủ năm 2017 (train kết thúc \texttt{18/10}), toàn bộ vùng tọa độ \texttt{19/10--30/12} chưa từng xuất hiện khi huấn luyện, khiến các mô hình (đặc biệt RF và SVR) ngoại suy sai nặng ở cuối năm.
-\item \textbf{Loại bỏ \texttt{load\_mean24h}, \texttt{load\_max24h} (từ CĐ2 khi chuyển sang học phần dư):} Khai phá trên 80\% tập phát triển chỉ ra 2 bằng chứng định lượng rõ ràng:
+Ba đề xuất dưới đây rút ra từ số đo của 80\% tập phát triển. Riêng Hình 4b dùng thêm \textit{lịch} (ngày, tháng) của giai đoạn kiểm thử, không đọc số đo nào của giai đoạn đó.
 
-\begin{enumerate}
-\item \textit{Dịch chuyển phân phối mạnh giữa các mùa trong tập phát triển:} So sánh tháng 1--4 với tháng 7--9, \texttt{load\_mean24h} tăng \textbf{+13,3\%} ở Zone 1 (\texttt{31.066 \ensuremath{\to} 35.207}), \textbf{+24,0\%} ở Zone 2 (\texttt{18.560 \ensuremath{\to} 23.009}) và \textbf{+28,7\%} ở Zone 3 (\texttt{17.641 \ensuremath{\to} 22.708}); tương tự \texttt{load\_max24h} tăng \textbf{+10,0\%}, \textbf{+20,7\%} và \textbf{+26,8\%}.
-\item \textit{Đa cộng tuyến cực cao giữa hai biến:} Hệ số tương quan Pearson giữa \texttt{load\_mean24h} và \texttt{load\_max24h} lên tới \textbf{$r = 0{,}898$ (Zone 1)}, \textbf{$0{,}954$ (Zone 2)} và \textbf{$0{,}993$ (Zone 3)} --- gần như trùng lặp thông tin mức tải nền mùa nóng.
-\end{enumerate}
+\subsubsection*{(a) Đề xuất không dùng \texttt{wind\_speed}}
 
-Hiệu quả định lượng của việc loại bỏ hai biến này khi chuyển sang học phần dư sẽ được kiểm chứng bằng thực nghiệm ablation trên 3 fold Validation ở Mục 5.
-\end{itemize}
+\textbf{Dấu hiệu 1 --- giá trị chỉ dồn ở hai mức.} Trong 41.928 mốc 10 phút của tập phát triển, có 24.165 mốc dưới 0,5 và 17.681 mốc trên 4; chỉ \textbf{82 mốc (0,2\%)} nằm giữa hai mức này (Hình 4a).
+
+\SafeFigureN{eda/eda_wind.png}{\textbf{Hình 4a:} Tốc độ gió theo thời gian (trái) và phân bố giá trị (phải), tập phát triển.}{eda/eda_wind.png}
+
+\textbf{Dấu hiệu 2 --- chuyển mức đột ngột và lặp lại.} Hai mức cùng xuất hiện trong mọi tháng (Bảng E1), với 76 lần đổi mức. Có 28 lần giá trị nhảy hơn 4 đơn vị chỉ trong 10 phút, trong đó 25 lần nhiệt độ đổi dưới $0{,}5^\circ$C và độ ẩm đổi dưới 3 điểm.
+
+\begin{table}[H]
+\centering
+\caption*{\textbf{Bảng E1:} Tỉ lệ mốc 10 phút có \texttt{wind\_speed} ở mức cao ($>4$) theo tháng (\%)}
+\begingroup\footnotesize\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+\textbf{T1} & \textbf{T2} & \textbf{T3} & \textbf{T4} & \textbf{T5} & \textbf{T6} & \textbf{T7} & \textbf{T8} & \textbf{T9} & \textbf{T10$^*$} \\
+\midrule
+12,8 & 21,0 & 19,1 & 2,9 & 45,6 & 30,8 & 94,1 & 92,2 & 57,4 & 42,9 \\
+\bottomrule
+\end{tabular}
+\endgroup
+
+{\footnotesize $^*$ Tháng 10 chỉ tính đến 19/10 03:00.}
+\end{table}
+
+\textbf{Dấu hiệu 3 --- liên hệ với tải biến mất khi so trong cùng tháng.}
+
+\begin{table}[H]
+\centering
+\caption*{\textbf{Bảng E2:} Tương quan Pearson giữa thời tiết và phụ tải giờ tròn (tập phát triển), Zone 1 / Zone 2 / Zone 3}
+\begingroup\footnotesize\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{L{6.4cm} C{3.9cm} C{3.9cm}}
+\toprule
+\textbf{Cách tính} & \textbf{\texttt{wind\_speed}} & \textbf{\texttt{temperature}} \\
+\midrule
+Trên giá trị gốc & 0,15 / 0,25 / 0,27 & 0,42 / 0,52 / 0,44 \\
+Trừ trung bình theo giờ & 0,32 / 0,40 / 0,38 & 0,50 / 0,57 / 0,51 \\
+Trừ trung bình theo tháng và giờ & $-$0,03 / $-$0,06 / 0,03 & 0,02 / 0,07 / 0,14 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+Hai dòng đầu cho thấy gió có vẻ liên hệ với tải, nhưng khi so trong cùng tháng và cùng giờ thì $|r| \le 0{,}06$. Vậy liên hệ ban đầu chủ yếu do mức cao tập trung vào tháng nóng, cũng là tháng tải cao (Bảng E1). Nhiệt độ cũng giảm mạnh ở dòng cuối nhưng được giữ lại, vì có quan hệ dạng ngưỡng với tải (Hình 3) mà hệ số Pearson không đo hết, và số đo biến thiên liên tục, hợp lý.
+
+\textbf{Đề xuất:} không đưa \texttt{wind\_speed\_lag1h} vào CĐ3. Ba dấu hiệu trên đủ để \textit{nghi ngờ} lỗi cảm biến hoặc lỗi ghi số liệu, nhưng chưa khẳng định được vì không có nhật ký thiết bị.
+
+\subsubsection*{(b) Đề xuất bỏ \texttt{year\_sin}, \texttt{year\_cos} (từ CĐ2)}
+
+\SafeFigureN{eda/eda_year_coverage.png}{\textbf{Hình 4b:} Vị trí trong năm mã hóa bằng \texttt{(year\_cos, year\_sin)}: phần phát triển và phần kiểm thử.}{eda/eda_year_coverage.png}
+
+Phần phát triển phủ ngày thứ 1--292 của năm, phần kiểm thử là ngày thứ 292--364. Toàn bộ giờ kiểm thử có \texttt{year\_sin} $<0$ và \texttt{year\_cos} $>0$, trong khi chỉ 5,9\% giờ phát triển (đầu và giữa tháng 10) nằm trong góc này. Xét riêng từng biến thì giá trị vẫn nằm trong miền đã thấy, nhưng \textbf{cặp giá trị} của tháng 11--12 chưa từng xuất hiện. Cuối tháng 12 lại nằm sát đầu tháng 1 trên vòng tròn, nên mô hình có thể mượn hành vi của một giai đoạn khác. Một năm dữ liệu cũng không đủ để học chu kỳ năm. Đây là \textit{rủi ro ngoại suy}; EDA chưa đo mức sai số do riêng hai biến này gây ra.
+
+\subsubsection*{(c) Đề xuất bỏ \texttt{load\_mean24h}, \texttt{load\_max24h} (từ CĐ2)}
+
+\begin{table}[H]
+\centering
+\caption*{\textbf{Bảng E3:} Bằng chứng về \texttt{load\_mean24h} và \texttt{load\_max24h} (tập phát triển)}
+\begingroup\footnotesize\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{L{8.6cm} C{2.0cm} C{2.0cm} C{2.0cm}}
+\toprule
+\textbf{Chỉ số} & \textbf{Zone 1} & \textbf{Zone 2} & \textbf{Zone 3} \\
+\midrule
+\texttt{load\_mean24h}: tháng 7--9 so với tháng 1--4 & +13,3\% & +24,0\% & +28,7\% \\
+\texttt{load\_max24h}: tháng 7--9 so với tháng 1--4 & +10,0\% & +20,7\% & +26,8\% \\
+\texttt{load\_now} (được giữ lại): cùng phép so & +13,4\% & +24,0\% & +28,4\% \\
+$r$(\texttt{load\_mean24h}, \texttt{load\_max24h}) & 0,898 & 0,954 & 0,993 \\
+$|r|$ riêng phần lớn nhất với $\Delta y$: \texttt{load\_mean24h} & 0,08 & 0,05 & 0,03 \\
+$|r|$ riêng phần lớn nhất với $\Delta y$: \texttt{load\_max24h} & 0,07 & 0,05 & 0,03 \\
+\bottomrule
+\end{tabular}
+\endgroup
+
+{\footnotesize \textit{$r$ riêng phần:} tương quan giữa biến đang xét và $\Delta y_{T+h}$ sau khi đã trừ phần giải thích được (hồi quy tuyến tính) bởi 7 biến tải được giữ lại; lấy giá trị lớn nhất trong $h \in \{1, 6, 12, 24\}$.}
+\end{table}
+
+Mức tải nền đổi mạnh theo mùa, nhưng \texttt{load\_now} và các biến trễ cũng đổi tương tự, nên riêng điều này chưa đủ để bỏ hai biến. Tương quan cao giữa hai biến chỉ cho phép bỏ \textit{một} trong hai. Lý do chính là khi đã có 7 biến tải, mỗi biến này giải thích thêm không quá khoảng 0,7\% phương sai còn lại của $\Delta y$ ($|r| \le 0{,}08$). Phép đo này chỉ xét quan hệ tuyến tính, nên quyết định cuối cùng dựa trên thực nghiệm ablation trên 3 fold Validation ở Mục 5.
 
 \section{\texorpdfstring{Thiết kế đặc trưng và mô hình hóa (9 cấu hình = 3 mô hình $\times$ 3 chế độ)}{Thiết kế đặc trưng và mô hình hóa (9 cấu hình = 3 mô hình x 3 chế độ)}}
 
