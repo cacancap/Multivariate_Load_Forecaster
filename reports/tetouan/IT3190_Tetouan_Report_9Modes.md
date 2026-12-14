@@ -9,15 +9,17 @@
 **TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG**  
 *Môn học: Nhập môn Học máy và Khai phá dữ liệu (IT3190)*
 
-| Thông tin | Chi tiết |
-| :--- | :--- |
-| **Giảng viên hướng dẫn** | [Điền họ tên Giảng viên hướng dẫn] |
-| **Nhóm thực hiện** | Nhóm 5 thành viên (Vai trò A – E) |
-| **Thành viên A (Dữ liệu & EDA)** | [Điền họ tên – MSSV] |
-| **Thành viên B (Tạo mẫu & Đặc trưng)** | [Điền họ tên – MSSV] |
-| **Thành viên C (Huấn luyện mô hình)** | [Điền họ tên – MSSV] |
-| **Thành viên D (Chia tập & Đánh giá)** | [Điền họ tên – MSSV] |
-| **Thành viên E (Tích hợp & Demo)** | [Điền họ tên – MSSV] |
+**Giảng viên hướng dẫn:** Cô Nguyễn Thị Kim Anh
+
+**Nhóm thực hiện:** Nhóm 3 (5 thành viên, Vai trò A – E)
+
+| Vai trò | Họ và tên | MSSV | Nhiệm vụ | Độ hoàn thành |
+| :---: | :--- | :---: | :--- | :---: |
+| **A** | Vũ Đình Đồng | `202400036` | Tải dữ liệu thô, phân tích EDA | 100% |
+| **B** | Nguyễn Minh Dũng | `202416170` | Thiết kế đặc trưng đầu vào cho mô hình | 100% |
+| **C** | Phạm Trung Chính | `202416142` | Huấn luyện mô hình | 100% |
+| **D** | Nguyễn Xuân Sơn | `202416345` | Chia tập huấn luyện, đánh giá kết quả và đề xuất cải tiến | 100% |
+| **E** | Nguyễn Trần Minh Hiển | `202416198` | Tích hợp, demo giao diện | 100% |
 
 *Hà Nội, tháng 12 năm 2026*
 
@@ -42,6 +44,7 @@ Trên tập kiểm thử độc lập (**41.376** cặp giờ chung mỗi vùng,
 5. [Tinh chỉnh siêu tham số và lựa chọn trên tập Validation](#5-tinh-chỉnh-siêu-tham-số-và-lựa-chọn-trên-tập-validation)
 6. [Đánh giá trên tập Test độc lập và phân tích sâu](#6-đánh-giá-trên-tập-test-độc-lập-và-phân-tích-sâu)
 7. [Kết luận, hạn chế và hướng phát triển](#7-kết-luận-hạn-chế-và-hướng-phát-triển)
+8. [Tài liệu tham khảo](#tài-liệu-tham-khảo)
 
 ---
 
@@ -554,3 +557,14 @@ Hệ thống đã qua kiểm định bất biến tương lai (`future_mutation_
 1. **Bổ sung biến hiệu thời tiết và dự báo thời tiết theo giờ đích (NWP) trên dữ liệu đa năm:** Tạo biến hiệu thời tiết nhân quả $\Delta\text{Temp} = \text{Temp}_{T-1} - \text{Temp}_{T-25}$ để đo trực tiếp mức thay đổi thời tiết giữa hai ngày, đồng thời tích hợp nhiệt độ/bức xạ dự báo tại đúng $T+h$ (cùng hiệu so với $T+h-24$) để biến khí tượng phát huy tối đa sức mạnh trong khung học phần dư.
 2. **Thử nghiệm Gradient Boosting và hàm mất mát bất đối xứng:** Bên cạnh `Random Forest` đã được mở rộng lên `200` cây ở bản đánh giá Test để giảm phương sai, hướng tiếp theo là thử nghiệm Gradient Boosting (`LightGBM`/`HistGradientBoosting`) và Quantile Regression hoặc hàm mất mát bất đối xứng nhằm giảm thiên lệch thiếu tại giờ đỉnh ở Zone 2, đồng thời mở rộng kiểm chứng sang dữ liệu phụ tải đô thị Việt Nam khi được công bố mở.
 3. **Triển khai suy luận trực tuyến thời gian thực:** Kết nối giao diện Demo với API dữ liệu khí tượng NWP và luồng đo SCADA/lưới phân phối theo giờ để phát hành dự báo trực tiếp cho 24 giờ tới thay vì chạy trên kho lưu trữ tĩnh của tập Test.
+
+---
+
+## Tài liệu tham khảo
+
+1. **[1]** Salam, A., & El Hibaoui, A. (2018). *Power Consumption of Tetouan City* [Dataset]. UCI Machine Learning Repository (ID 849). DOI: `10.24432/C5B034`, Giấy phép: CC BY 4.0. URL: https://archive.ics.uci.edu/dataset/849/power+consumption+of+tetouan+city
+2. **[2]** Salam, A., & El Hibaoui, A. (2018). *Comparison of Machine Learning Algorithms for the Power Consumption Prediction: Case Study of Tetouan City*. In *2018 6th International Renewable and Sustainable Energy Conference (IRSEC)*, IEEE, pp. 1–5. DOI: `10.1109/IRSEC.2018.8703007`.
+3. **[3]** Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., & Duchesnay, É. (2011). *Scikit-learn: Machine Learning in Python*. *Journal of Machine Learning Research*, 12, 2825–2830.
+4. **[4]** Công ty Vận hành Hệ thống điện và Thị trường điện Quốc gia (NSMO/A0). *Bản tin vận hành hệ thống điện quốc gia*. URL: https://www.nsmo.vn/HeThongDien (khảo sát nguồn phụ tải Việt Nam).
+5. **[5]** Zippenfenig, P. (2023). *Open-Meteo Historical Weather API (ERA5 Reanalysis)*. Giấy phép: CC BY 4.0. URL: https://open-meteo.com/en/docs/historical-weather-api (khảo sát nguồn thời tiết theo giờ cho Hà Nội và TP.HCM).
+6. **[6]** Meteostat. *Open Weather & Climate Data*. URL: https://meteostat.net/ (khảo sát nguồn dữ liệu khí tượng theo giờ).

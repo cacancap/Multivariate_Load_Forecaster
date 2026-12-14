@@ -144,27 +144,33 @@
 \centering
 {\large \textbf{ĐẠI HỌC BÁCH KHOA HÀ NỘI}}\\[0.2cm]
 {\normalsize TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG}\\[0.6cm]
-\rule{\linewidth}{0.8pt}\\[1.6cm]
+\rule{\linewidth}{0.8pt}\\[1.0cm]
 
 {\large \textbf{BÁO CÁO ĐỒ ÁN MÔN HỌC IT3190}}\\[0.3cm]
-{\normalsize \textit{Nhập môn Học máy và Khai phá dữ liệu}}\\[1.2cm]
+{\normalsize \textit{Nhập môn Học máy và Khai phá dữ liệu}}\\[1.0cm]
 
 {\LARGE \textbf{\color{PrimaryTeal} DỰ BÁO PHỤ TẢI ĐIỆN ĐA BƯỚC 24 GIỜ KẾT HỢP THỜI TIẾT}}\\[0.35cm]
 {\Large \textbf{\color{PrimaryTeal} TẠI THÀNH PHỐ TETOUAN (ZONE 1, ZONE 2, ZONE 3)}}\\[0.45cm]
-{\normalsize \textit{Kiểm toán dữ liệu, chia tập chuỗi thời gian có embargo, khai phá EDA, thiết kế 9 cấu hình đặc trưng chuyên biệt theo họ mô hình và học phần dư}}\\[1.6cm]
+{\normalsize \textit{Kiểm toán dữ liệu, chia tập chuỗi thời gian có embargo, khai phá EDA, thiết kế 9 cấu hình đặc trưng chuyên biệt theo họ mô hình và học phần dư}}\\[1.0cm]
+
+{\normalsize \textbf{Giảng viên hướng dẫn:} Cô Nguyễn Thị Kim Anh}\\[0.2cm]
+{\normalsize \textbf{Nhóm thực hiện:} Nhóm 3 (5 thành viên, Vai trò A -- E)}\\[0.5cm]
 
 \begin{table}[H]
 \centering
-\renewcommand{\arraystretch}{1.35}
-\begin{tabular}{ll}
-\textbf{Giảng viên hướng dẫn:} & [Điền họ tên Giảng viên hướng dẫn] \\
-\textbf{Nhóm thực hiện:} & Nhóm 5 thành viên (Vai trò A -- E) \\
-\textbf{Thành viên A (Dữ liệu \& EDA):} & [Điền họ tên -- MSSV] \\
-\textbf{Thành viên B (Tạo mẫu \& Đặc trưng):} & [Điền họ tên -- MSSV] \\
-\textbf{Thành viên C (Huấn luyện mô hình):} & [Điền họ tên -- MSSV] \\
-\textbf{Thành viên D (Chia tập \& Đánh giá):} & [Điền họ tên -- MSSV] \\
-\textbf{Thành viên E (Tích hợp \& Demo):} & [Điền họ tên -- MSSV] \\
-\end{tabular}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{c l c X c}
+\toprule
+\textbf{Vai trò} & \textbf{Họ và tên} & \textbf{MSSV} & \textbf{Nhiệm vụ} & \textbf{Độ hoàn thành} \\
+\midrule
+\textbf{A} & Vũ Đình Đồng & 202400036 & Tải dữ liệu thô, phân tích EDA & 100\% \\
+\textbf{B} & Nguyễn Minh Dũng & 202416170 & Thiết kế đặc trưng đầu vào cho mô hình & 100\% \\
+\textbf{C} & Phạm Trung Chính & 202416142 & Huấn luyện mô hình & 100\% \\
+\textbf{D} & Nguyễn Xuân Sơn & 202416345 & Chia tập huấn luyện, đánh giá kết quả và đề xuất cải tiến & 100\% \\
+\textbf{E} & Nguyễn Trần Minh Hiển & 202416198 & Tích hợp, demo giao diện & 100\% \\
+\bottomrule
+\end{tabularx}
 \end{table}
 
 \vfill
@@ -998,5 +1004,45 @@ Hệ thống đã qua kiểm định bất biến tương lai (\texttt{future\_m
 \item \textbf{Thử nghiệm Gradient Boosting và hàm mất mát bất đối xứng:} Bên cạnh \texttt{Random Forest} đã được mở rộng lên \texttt{200} cây ở bản đánh giá Test để giảm phương sai, hướng tiếp theo là thử nghiệm Gradient Boosting (\texttt{LightGBM}/\texttt{HistGradientBoosting}) và Quantile Regression hoặc hàm mất mát bất đối xứng nhằm giảm thiên lệch thiếu tại giờ đỉnh ở Zone 2, đồng thời mở rộng kiểm chứng sang dữ liệu phụ tải đô thị Việt Nam khi được công bố mở.
 \item \textbf{Triển khai suy luận trực tuyến thời gian thực:} Kết nối giao diện Demo với API dữ liệu khí tượng NWP và luồng đo SCADA/lưới phân phối theo giờ để phát hành dự báo trực tiếp cho 24 giờ tới thay vì chạy trên kho lưu trữ tĩnh của tập Test.
 \end{enumerate}
+
+\phantomsection
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+\begin{thebibliography}{9}
+
+\bibitem{uci_tetouan}
+Salam, A., \& El Hibaoui, A. (2018).
+\textit{Power Consumption of Tetouan City} [Dataset].
+UCI Machine Learning Repository (ID 849).
+DOI: \texttt{10.24432/C5B034}, Giấy phép: CC BY 4.0.
+URL: \url{https://archive.ics.uci.edu/dataset/849/power+consumption+of+tetouan+city}
+
+\bibitem{salam2018irsec}
+Salam, A., \& El Hibaoui, A. (2018).
+\textit{Comparison of Machine Learning Algorithms for the Power Consumption Prediction: Case Study of Tetouan City}.
+In \textit{2018 6th International Renewable and Sustainable Energy Conference (IRSEC)}, IEEE, pp.~1--5.
+DOI: \texttt{10.1109/IRSEC.2018.8703007}.
+
+\bibitem{pedregosa2011sklearn}
+Pedregosa, F., Varoquaux, G., Gramfort, A., Michel, V., Thirion, B., Grisel, O., Blondel, M., Prettenhofer, P., Weiss, R., Dubourg, V., Vanderplas, J., Passos, A., Cournapeau, D., Brucher, M., Perrot, M., \& Duchesnay, É. (2011).
+\textit{Scikit-learn: Machine Learning in Python}.
+\textit{Journal of Machine Learning Research}, 12, 2825--2830.
+
+\bibitem{nsmo_vn}
+Công ty Vận hành Hệ thống điện và Thị trường điện Quốc gia (NSMO/A0).
+\textit{Bản tin vận hành hệ thống điện quốc gia}.
+URL: \url{https://www.nsmo.vn/HeThongDien} (khảo sát nguồn phụ tải Việt Nam).
+
+\bibitem{openmeteo}
+Zippenfenig, P. (2023).
+\textit{Open-Meteo Historical Weather API (ERA5 Reanalysis)}.
+Giấy phép: CC BY 4.0.
+URL: \url{https://open-meteo.com/en/docs/historical-weather-api} (khảo sát nguồn thời tiết theo giờ cho Hà Nội và TP.HCM).
+
+\bibitem{meteostat}
+Meteostat.
+\textit{Open Weather \& Climate Data}.
+URL: \url{https://meteostat.net/} (khảo sát nguồn dữ liệu khí tượng theo giờ).
+
+\end{thebibliography}
 
 \end{document}
