@@ -90,7 +90,20 @@ Nghiên cứu sử dụng bộ dữ liệu **Power Consumption of Tetouan City**
 
 ### 2.2. Kiểm toán chất lượng và quy tắc làm sạch R1–R7
 
-**Bảng 1: Thống kê mô tả các biến trong bộ dữ liệu Tetouan ($N = 52.416$ mốc 10 phút)**
+**Bảng 1: Quy tắc làm sạch và số lần áp dụng trên dữ liệu thật (nhật ký: `cleaning_log.json`)**
+
+| Mã | Tình huống | Cách xử lý | Số lần |
+| :---: | :--- | :--- | ---: |
+| R1 | Thời gian không đọc được | Bỏ dòng | 0 |
+| R2 | Mốc lệch lưới 10 phút (ví dụ 00:05) | Bỏ dòng | 0 |
+| R3 | Mốc trùng, **giá trị giống hệt** | Giữ một bản | 0 |
+| R3 | Mốc trùng, **giá trị khác nhau** | Giữ mốc, đặt mọi giá trị = NaN (không biết bản nào đúng) | 0 |
+| R4 | Ô trống, không phải số | NaN | 0 |
+| R5 | Vô hạn; tải $\le 0$; nhiệt độ ngoài $[-10, 50]$; độ ẩm ngoài $[0, 100]$; gió ngoài $[0, 50]$; bức xạ ngoài $[0, 1500]$ | NaN | 0 |
+| R6 | Mốc 10 phút bị thiếu | Thêm mốc với giá trị NaN, `source_line` = `<NA>` | 0 |
+| R7 | Sự kiện đã kiểm chứng | **Giữ giá trị**, ghi `event_id` | 173 mốc |
+
+**Bảng 2: Thống kê mô tả các biến trong bộ dữ liệu Tetouan ($N = 52.416$ mốc 10 phút)**
 
 | Cột chuẩn | Nhóm | Min | Q1 | Trung vị | Q3 | Max | Đơn vị & ghi chú (Salam & El Hibaoui, 2018) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :--- |
@@ -120,7 +133,7 @@ Nếu chỉ cắt một đoạn Validation duy nhất ở cuối phần phát tr
 2. **Tầng 2 (3 fold Validation mở rộng × 28 ngày):** Trong phần phát triển, dùng `TimeSeriesSplit` trượt tiến với 3 cửa sổ Validation dài đúng **28 ngày (672 giờ)** liên tiếp (27/07 → 19/10) và tập Train mở rộng dần từ đầu năm, giúp kiểm định độ bền vững của siêu tham số qua nhiều giai đoạn.
 3. **Khoảng đệm Embargo ≥ 24 giờ:** Do mỗi giờ phát hành `train_end` mang theo nhãn xa nhất tại $\text{train\_end} + 24\text{h}$ ($h=24$), hệ thống bắt buộc $\text{train\_end} + 24\text{h} < \text{eval\_start}$ để không một giờ đích nào trong tập huấn luyện chồng lấn sang tập đánh giá.
 
-**Bảng 2: Ranh giới thời gian chính xác của 3 fold Validation và tập Test (Tetouan 2017)**
+**Bảng 3: Ranh giới thời gian chính xác của 3 fold Validation và tập Test (Tetouan 2017)**
 
 | Khối | Tập Train (`origin_time`) | Số giờ Train | Số giờ phát hành hiệu dụng* | Tập Đánh giá (`eval_start` → `eval_end`) | Số giờ Eval |
 | :--- | :--- | ---: | ---: | :--- | ---: |
@@ -160,14 +173,64 @@ Nếu chỉ cắt một đoạn Validation duy nhất ở cuối phần phát tr
 
 4. **Bước nhảy chế độ Chủ nhật → Thứ 2 & hiện tượng Ramadan:** Tại cửa sổ 26/03 12:00, phụ tải tăng +12.280 trong khung 18h→19h, nhưng `day_prior` sai nặng nhất vào **08:00 sáng Thứ 2 (27/03)** vì bê mức tải thấp sáng Chủ nhật áp sang Thứ 2 (lệch 6.177). Ngoài ra, trong tháng Ramadan (27/05–26/06), phụ tải 0–3h sáng tăng 27–55% và nằm trọn trong tập phát triển: nhóm quyết định **không gắn cờ `is_ramadan`** (vì sự kiện chỉ xuất hiện một lần trong tập train nên cờ đó không thể tổng quát hóa sang cuối năm), đồng thời **giữ nguyên toàn bộ dữ liệu gốc khi huấn luyện** (không xóa hay lọc bỏ) để bảo toàn sự kiện thực tế, trong khi khung học phần dư $\Delta y_{T+h}$ tự hấp thụ phần lớn độ dịch chuyển nền kéo dài nhiều ngày liên tiếp.
 
-### 3.2. Phát hiện lỗi cảm biến và quyết định loại bỏ thuộc tính rủi ro
+### 3.2. Phát hiện dấu hiệu bất thường cảm biến và đề xuất loại bỏ thuộc tính rủi ro
 
-- **Loại bỏ `wind_speed_lag1h`:** Trung vị theo tháng của `wind_speed` ở mức **0,08** (tháng 1–6) nhưng nhảy vọt gần 60 lần lên **4,91** trong tháng 7–10 (trùng mùa nắng nóng và trọn 3 fold validation), kèm 6 đoạn đứng giá trị $\ge 1\text{h}$. Chỉ riêng số liệu trên 80% tập phát triển đã đủ kết luận đây là lỗi chuyển bậc cảm biến/hiệu chuẩn gây dịch chuyển phân phối nghiêm trọng nếu đưa vào dự báo.
-- **Loại bỏ `year_sin`, `year_cos` (từ CĐ2):** Do dữ liệu chỉ phủ năm 2017 (train kết thúc `18/10`), toàn bộ vùng tọa độ `19/10–30/12` chưa từng xuất hiện khi huấn luyện, khiến các mô hình (đặc biệt RF và SVR) ngoại suy sai nặng ở cuối năm.
-- **Loại bỏ `load_mean24h`, `load_max24h` (từ CĐ2 khi chuyển sang học phần dư):** Khai phá trên 80% tập phát triển chỉ ra 2 bằng chứng định lượng rõ ràng:
-  1. *Dịch chuyển phân phối mạnh giữa các mùa trong tập phát triển:* So sánh tháng 1–4 với tháng 7–9, `load_mean24h` tăng **+13,3%** ở Zone 1 (`31.066 → 35.207`), **+24,0%** ở Zone 2 (`18.560 → 23.009`) và **+28,7%** ở Zone 3 (`17.641 → 22.708`); tương tự `load_max24h` tăng **+10,0%**, **+20,7%** và **+26,8%**.
-  2. *Đa cộng tuyến cực cao giữa hai biến:* Hệ số tương quan Pearson giữa `load_mean24h` và `load_max24h` lên tới **$r = 0{,}898$ (Zone 1)**, **$0{,}954$ (Zone 2)** và **$0{,}993$ (Zone 3)** — gần như trùng lặp thông tin mức tải nền mùa nóng.
-  Hiệu quả định lượng của việc loại bỏ hai biến này khi chuyển sang học phần dư sẽ được kiểm chứng bằng thực nghiệm ablation trên 3 fold Validation ở Mục 5.
+Ba đề xuất dưới đây rút ra từ số đo của 80% tập phát triển. Riêng Hình 4b dùng thêm *lịch* (ngày, tháng) của giai đoạn kiểm thử, không đọc số đo nào của giai đoạn đó.
+
+#### (a) Đề xuất không dùng `wind_speed`
+
+**Dấu hiệu 1 — giá trị chỉ dồn ở hai mức.** Trong 41.928 mốc 10 phút của tập phát triển, có 24.165 mốc dưới 0,5 và 17.681 mốc trên 4; chỉ **82 mốc (0,2%)** nằm giữa hai mức này (Hình 4a).
+
+![Tốc độ gió theo thời gian và phân bố giá trị, tập phát triển](eda/eda_wind.png)
+*Hình 4a: Tốc độ gió theo thời gian (trái) và phân bố giá trị (phải), tập phát triển.*
+
+**Dấu hiệu 2 — chuyển mức đột ngột và lặp lại.** Hai mức cùng xuất hiện trong mọi tháng (Bảng E1), với 76 lần đổi mức. Có 28 lần giá trị nhảy hơn 4 đơn vị chỉ trong 10 phút, trong đó 25 lần nhiệt độ đổi dưới $0{,}5^\circ\text{C}$ và độ ẩm đổi dưới 3 điểm.
+
+**Bảng E1: Tỉ lệ mốc 10 phút có `wind_speed` ở mức cao ($>4$) theo tháng (%)**
+
+| T1 | T2 | T3 | T4 | T5 | T6 | T7 | T8 | T9 | T10\* |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 12,8 | 21,0 | 19,1 | 2,9 | 45,6 | 30,8 | 94,1 | 92,2 | 57,4 | 42,9 |
+
+*\* Tháng 10 chỉ tính đến 19/10 03:00.*
+
+**Dấu hiệu 3 — liên hệ với tải biến mất khi so trong cùng tháng.**
+
+**Bảng E2: Tương quan Pearson giữa thời tiết và phụ tải giờ tròn (tập phát triển), Zone 1 / Zone 2 / Zone 3**
+
+| Cách tính | `wind_speed` | `temperature` |
+| :--- | :---: | :---: |
+| Trên giá trị gốc | 0,15 / 0,25 / 0,27 | 0,42 / 0,52 / 0,44 |
+| Trừ trung bình theo giờ | 0,32 / 0,40 / 0,38 | 0,50 / 0,57 / 0,51 |
+| Trừ trung bình theo tháng và giờ | −0,03 / −0,06 / 0,03 | 0,02 / 0,07 / 0,14 |
+
+Hai dòng đầu cho thấy gió có vẻ liên hệ với tải, nhưng khi so trong cùng tháng và cùng giờ thì $|r| \le 0{,}06$. Vậy liên hệ ban đầu chủ yếu do mức cao tập trung vào tháng nóng, cũng là tháng tải cao (Bảng E1). Nhiệt độ cũng giảm mạnh ở dòng cuối nhưng được giữ lại, vì có quan hệ dạng ngưỡng với tải (Hình 3) mà hệ số Pearson không đo hết, và số đo biến thiên liên tục, hợp lý.
+
+**Đề xuất:** không đưa `wind_speed_lag1h` vào CĐ3. Ba dấu hiệu trên đủ để *nghi ngờ* lỗi cảm biến hoặc lỗi ghi số liệu, nhưng chưa khẳng định được vì không có nhật ký thiết bị.
+
+#### (b) Đề xuất bỏ `year_sin`, `year_cos` (từ CĐ2)
+
+![Vị trí trong năm mã hóa bằng (year_cos, year_sin): phần phát triển và phần kiểm thử](eda/eda_year_coverage.png)
+*Hình 4b: Vị trí trong năm mã hóa bằng `(year_cos, year_sin)`: phần phát triển và phần kiểm thử.*
+
+Phần phát triển phủ ngày thứ 1–292 của năm, phần kiểm thử là ngày thứ 292–364. Toàn bộ giờ kiểm thử có `year_sin` $<0$ và `year_cos` $>0$, trong khi chỉ 5,9% giờ phát triển (đầu và giữa tháng 10) nằm trong góc này. Xét riêng từng biến thì giá trị vẫn nằm trong miền đã thấy, nhưng **cặp giá trị** của tháng 11–12 chưa từng xuất hiện. Cuối tháng 12 lại nằm sát đầu tháng 1 trên vòng tròn, nên mô hình có thể mượn hành vi của một giai đoạn khác. Một năm dữ liệu cũng không đủ để học chu kỳ năm. Đây là *rủi ro ngoại suy*; EDA chưa đo mức sai số do riêng hai biến này gây ra.
+
+#### (c) Đề xuất bỏ `load_mean24h`, `load_max24h` (từ CĐ2)
+
+**Bảng E3: Bằng chứng về `load_mean24h` và `load_max24h` (tập phát triển)**
+
+| Chỉ số | Zone 1 | Zone 2 | Zone 3 |
+| :--- | :---: | :---: | :---: |
+| `load_mean24h`: tháng 7–9 so với tháng 1–4 | +13,3% | +24,0% | +28,7% |
+| `load_max24h`: tháng 7–9 so với tháng 1–4 | +10,0% | +20,7% | +26,8% |
+| `load_now` (được giữ lại): cùng phép so | +13,4% | +24,0% | +28,4% |
+| $r$(`load_mean24h`, `load_max24h`) | 0,898 | 0,954 | 0,993 |
+| $|r|$ riêng phần lớn nhất với $\Delta y$: `load_mean24h` | 0,08 | 0,05 | 0,03 |
+| $|r|$ riêng phần lớn nhất với $\Delta y$: `load_max24h` | 0,07 | 0,05 | 0,03 |
+
+*\* $r$ riêng phần: tương quan giữa biến đang xét và $\Delta y_{T+h}$ sau khi đã trừ phần giải thích được (hồi quy tuyến tính) bởi 7 biến tải được giữ lại; lấy giá trị lớn nhất trong $h \in \{1, 6, 12, 24\}$.*
+
+Mức tải nền đổi mạnh theo mùa, nhưng `load_now` và các biến trễ cũng đổi tương tự, nên riêng điều này chưa đủ để bỏ hai biến. Tương quan cao giữa hai biến chỉ cho phép bỏ *một* trong hai. Lý do chính là khi đã có 7 biến tải, mỗi biến này giải thích thêm không quá khoảng 0,7% phương sai còn lại của $\Delta y$ ($|r| \le 0{,}08$). Phép đo này chỉ xét quan hệ tuyến tính, nên quyết định cuối cùng dựa trên thực nghiệm ablation trên 3 fold Validation ở Mục 5.
 
 ---
 
@@ -423,7 +486,7 @@ $$\text{Peak MAE} = \frac{1}{W}\sum_{w=1}^{W} |\hat{y}_{w,h^*_w} - y_{w,h^*_w}|,
 - **Bước nhảy tổng thể & lý do `SVR` hưởng lợi mạnh nhất:** Ở CĐ1 (thô), `rf_cd1` (3,477% Z1, 8,374% Z3) và đặc biệt `svr_cd1` (5,337% Z1, 6,363% Z2, 12,571% Z3) đều thua đối chứng `day_prior`. Khi chuyển sang CĐ2 (đồng thời mở rộng lưới tìm kiếm SVR về $C < 1{,}0$, $\epsilon > 0{,}1$), cả 3 họ mô hình đều cắt giảm sai số sâu và vượt `day_prior` ở Zone 1 và Zone 2 (Zone 1: SVR **2,536%**, Ridge 2,597%, RF 2,775% vs `day_prior` 3,461%; Zone 2: SVR **3,180%**, Ridge 3,232%, RF 3,423% vs `day_prior` 5,378%); tại Zone 3, SVR giảm tới **7,12 điểm %** xuống **5,456%** (vượt `day_prior` **5,697%** cả về MAPE lẫn MAE), RF giảm **2,55 điểm %** xuống **5,827%**, còn `ridge_cd2` đạt **MAE thấp nhất 649,68 kW**. Việc tháo bỏ giới hạn biên `C=1,0` giúp SVR phát huy trọn vẹn năng lực tổng quát hóa trong khung phần dư: thay vì bị overfit vào nhiễu ở $C=1{,}0$, điều chuẩn $C=0{,}1\text{–}0{,}3$ và biên $\epsilon=0{,}2$ giúp `svr_cd2` vươn lên đứng đầu về MAPE và MAE trên cả Zone 1 và Zone 2. Trong khi đó, nâng `Random Forest` lên `200` cây ở lần huấn luyện cuối giúp giảm `0,025–0,111` đ.% so với bản 24 cây nhưng vẫn xếp sau `Ridge` và `SVR` ở CĐ2 trên cả 3 vùng.
 
 **Phân tích các bất thường tại Zone 3:**
-- *Vì sao MAPE Zone 3 (~5,4%) gấp đôi Zone 1 (~2,6%) dù MAE thấp hơn (649,68 vs 741,59)?* Nguyên nhân đến từ hai yếu tố: (i) mẫu số tải nền $y_i$ của Zone 3 nhỏ hơn nhiều so với Zone 1 (ở Bảng 1, giá trị nhỏ nhất của Zone 3 là 5.935,2 so với 13.895,7 của Zone 1; trung vị 16.415,1 so với 32.265,9), nên cùng một sai số tuyệt đối $\sim 650$ đơn vị sẽ tạo sai số phần trăm lớn gấp đôi; và (ii) các mô hình đều tối ưu hàm mất mát theo thang kW tuyệt đối ($L_2$/MSE ở `Ridge`/`Random Forest` và $\epsilon$-insensitive dạng $L_1$ ở `SVR`) chứ không tối ưu trực tiếp MAPE.
+- *Vì sao MAPE Zone 3 (~5,4%) gấp đôi Zone 1 (~2,6%) dù MAE thấp hơn (649,68 vs 741,59)?* Nguyên nhân đến từ hai yếu tố: (i) mẫu số tải nền $y_i$ của Zone 3 nhỏ hơn nhiều so với Zone 1 (ở Bảng 2, giá trị nhỏ nhất của Zone 3 là 5.935,2 so với 13.895,7 của Zone 1; trung vị 16.415,1 so với 32.265,9), nên cùng một sai số tuyệt đối $\sim 650$ đơn vị sẽ tạo sai số phần trăm lớn gấp đôi; và (ii) các mô hình đều tối ưu hàm mất mát theo thang kW tuyệt đối ($L_2$/MSE ở `Ridge`/`Random Forest` và $\epsilon$-insensitive dạng $L_1$ ở `SVR`) chứ không tối ưu trực tiếp MAPE.
 - *Vì sao `ridge_cd1` (5,408%) có MAPE ngang/nhỉnh nhẹ `ridge_cd2` (5,417%) ở Zone 3?* Kết quả này khớp trực tiếp với phát hiện EDA ở Mục 3.1: khác với Zone 1 (−4,8%) và Zone 2 (−9,7%), **Zone 3 không có hiệu ứng giảm tải Chủ nhật (+0,7%)**, nên 46 cột tương tác Chủ nhật/Thứ 2 × giờ của `ridge_cd2` không phát huy lợi thế định hình lại đường cong cuối tuần như ở hai vùng đầu. Dù vậy, `ridge_cd2` vẫn đạt **MAE thấp nhất ở Zone 3 (649,68 vs 652,86)** và giữ tỉ lệ thiếu cân bằng hơn nhiều so với `ridge_cd1` (46,2% vs 57,0%).
 
 **Lưu ý về ý nghĩa thống kê đối với các chênh lệch sát nút:** Tại các cặp so sánh có khoảng cách MAPE trên tập Test chỉ khoảng `0,01–0,06` điểm % — như Zone 1 (`svr_cd2` 2,536% vs `ridge_cd2` 2,597%), Zone 2 (`svr_cd2` 3,180% vs `ridge_cd2` 3,232%) hay Zone 3 (`ridge_cd1` 5,408% vs `ridge_cd2` 5,417%) — các cửa sổ trượt 24 giờ có sự chồng lấp và tự tương quan theo thời gian nên chưa đủ cơ sở để khẳng định sự vượt trội có ý nghĩa thống kê nếu chưa thực hiện kiểm định Diebold–Mariano (với ước lượng phương sai HAC/Newey–West) hoặc block bootstrap theo ngày. Do đó, nhóm diễn giải các chênh lệch `0,01–0,06` đ.% này ở mức **tương đương thực nghiệm** và ưu tiên lựa chọn `ridge_cd2` dựa trên lợi thế vượt trội rõ rệt về tốc độ huấn luyện (~100 lần nhanh hơn `svr_cd2`) và tính ổn định vận hành.
