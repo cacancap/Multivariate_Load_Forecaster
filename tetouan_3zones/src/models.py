@@ -80,3 +80,16 @@ def build_model(model_name: str, random_state: int = 42):
             random_state=random_state,
         )
     raise ValueError(f"model_name không hợp lệ: {model_name}")
+
+
+def build_model_v2(model_name: str, random_state: int = 42):
+    """Factory mô hình cho vòng khảo nghiệm v2 (giữ nguyên build_model v1 cho đối chứng)."""
+    if model_name == "random_forest":
+        return RandomForestRegressor(
+            n_estimators=40,
+            max_depth=12,
+            min_samples_leaf=3,
+            n_jobs=4,
+            random_state=random_state,
+        )
+    return build_model(model_name, random_state=random_state)
