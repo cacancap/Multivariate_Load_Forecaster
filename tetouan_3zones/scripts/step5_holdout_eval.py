@@ -15,9 +15,11 @@ import time
 
 os.environ.setdefault("OMP_NUM_THREADS", "4")
 
+import joblib
 import matplotlib
 
 matplotlib.use("Agg")
+import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -46,6 +48,7 @@ from tetouan_3zones.src.models import (
     build_model_v3,
     predict_seasonal_naive,
 )
+from tetouan_3zones.src.ramadan import ramadan_train_mask
 from tetouan_3zones.src.splits import (
     make_expanding_cv_splits,
     make_holdout_split,
@@ -54,6 +57,17 @@ from tetouan_3zones.src.splits import (
 
 SMOKE_HORIZONS: tuple[int, ...] = (1, 6, 12, 24)
 FULL_HORIZONS: tuple[int, ...] = tuple(range(1, 25))
+RAMADAN_STRATEGY_CHOICES: tuple[str, ...] = (
+    "S0_keep_all",
+    "S1_exclude_ramadan_train",
+    "S2_exclude_boundaries_only",
+)
+OUT_DIR_MAP: dict[str, str] = {
+    "S0_keep_all": "holdout_v3",
+    "S1_exclude_ramadan_train": "holdout_v3_ramadan_s1",
+    "S2_exclude_boundaries_only": "holdout_v3_ramadan_s2",
+}
+SAVE_MODEL_IDS: tuple[str, ...] = ("ridge_v3_base", "xgboost_v3_weather")
 
 ML_CANDIDATES: tuple[tuple[str, str, str, str], ...] = (
     ("ridge_v3_base", "v3_base", "linear", "ridge"),
@@ -169,6 +183,8 @@ def _fit_predict_window(
     split,
     horizons: tuple[int, ...],
     zone_cache: dict[str, dict[tuple[str, int], dict[str, object]]],
+    ramadan_strategy: str = "S0_keep_all",
+    save_models_dir: Path | None = None,
 ) -> pd.DataFrame:
     """Huấn luyện trên [split.train_start..train_end] và dự báo trên [split.val_start..val_end]."""
     frames: list[pd.DataFrame] = []
@@ -176,6 +192,9 @@ def _fit_predict_window(
         df_hourly.index <= split.val_end
     )
     eval_origins_ref = df_hourly.index[eval_mask_idx]
+
+    if save_models_dir is not None:
+        save_models_dir.mkdir(parents=True, exist_ok=True)
 
     for zone in ZONE_COLS:
         frames.extend(
@@ -194,16 +213,21 @@ def _fit_predict_window(
                 y_all: pd.Series = bundle["y"]  # type: ignore[assignment]
                 anchor_24: pd.Series = bundle["anchor_24"]  # type: ignore[assignment]
 
-                tr_mask = (X_all.index >= split.train_start) & (
-                    X_all.index <= split.train_end
+                tr_mask = np.asarray(
+                    (X_all.index >= split.train_start) & (X_all.index <= split.train_end),
+                    dtype=bool,
                 )
-                va_mask = (X_all.index >= split.val_start) & (
-                    X_all.index <= split.val_end
+                if ramadan_strategy != "S0_keep_all":
+                    tr_mask = tr_mask & ramadan_train_mask(X_all.index, h, ramadan_strategy)
+
+                va_mask = np.asarray(
+                    (X_all.index >= split.val_start) & (X_all.index <= split.val_end),
+                    dtype=bool,
                 )
 
-                X_train, y_train = X_all.loc[tr_mask], y_all.loc[tr_mask]
-                X_val, y_val = X_all.loc[va_mask], y_all.loc[va_mask]
-                anc_tr, anc_va = anchor_24.loc[tr_mask], anchor_24.loc[va_mask]
+                X_train, y_train = X_all.iloc[tr_mask], y_all.iloc[tr_mask]
+                X_val, y_val = X_all.iloc[va_mask], y_all.iloc[va_mask]
+                anc_tr, anc_va = anchor_24.iloc[tr_mask], anchor_24.iloc[va_mask]
 
                 assert X_val.index.equals(eval_origins_ref), (
                     f"Tập origin eval không khớp cho {model_id} | {zone} | h={h}!"
@@ -217,6 +241,8 @@ def _fit_predict_window(
                     model_name, feature_names=list(X_all.columns)
                 )
                 estimator.fit(X_train, y_fit)
+                if save_models_dir is not None and model_id in SAVE_MODEL_IDS:
+                    joblib.dump(estimator, save_models_dir / f"{model_id}_{zone}_h{h:02d}.joblib")
                 y_pred = anc_va.to_numpy(dtype=float) + estimator.predict(X_val)
 
                 preds_by_model[model_id] = y_pred
@@ -260,15 +286,18 @@ def _run_phase_a_cv_and_lock(
     horizons: tuple[int, ...],
     zone_cache: dict[str, dict[tuple[str, int], dict[str, object]]],
     is_smoke: bool,
+    ramadan_strategy: str = "S0_keep_all",
 ) -> tuple[pd.DataFrame, dict]:
     """Pha A: Chấm Peak Error & Stress-test trên 4 folds CV và khóa lựa chọn trước khi chạm Holdout."""
-    print("=== PHA A: Đánh giá Peak & Stress-test 3 kịch bản trên 4-fold CV (Holdout khóa kín) ===", flush=True)
+    print(f"=== PHA A [{ramadan_strategy}]: Đánh giá Peak & Stress-test 3 kịch bản trên 4-fold CV (Holdout khóa kín) ===", flush=True)
     cv_pred_parts: list[pd.DataFrame] = []
     cv_masked_parts: list[pd.DataFrame] = []
 
     for split in cv_splits:
         t_f = time.perf_counter()
-        fold_preds = _fit_predict_window(df_hourly, split, horizons, zone_cache)
+        fold_preds = _fit_predict_window(
+            df_hourly, split, horizons, zone_cache, ramadan_strategy=ramadan_strategy
+        )
         fold_preds["fold"] = split.name
         cv_pred_parts.append(fold_preds)
 
@@ -372,6 +401,7 @@ def _run_phase_a_cv_and_lock(
 
     locked = {
         "selection_phase": "Phase A - 4-fold Expanding CV (Holdout Locked)",
+        "ramadan_strategy": ramadan_strategy,
         "selection_rule": (
             "Lowest cv_mape_overall; if a candidate is within 0.05 pp MAPE "
             "and has strictly lower cv_rmse_overall, prefer the lower-RMSE candidate."
@@ -401,6 +431,7 @@ def _run_holdout_causality_check(
     holdout_split,
     horizons: tuple[int, ...],
     zone_cache: dict[str, dict[tuple[str, int], dict[str, object]]],
+    ramadan_strategy: str = "S0_keep_all",
 ) -> None:
     """Kiểm định bất biến tương lai 24/24 bước tại mốc giữa Holdout Test."""
     t_test = pd.Timestamp("2017-11-20 12:00:00")
@@ -418,10 +449,13 @@ def _run_holdout_causality_check(
         bundle = z1_cache[("v3_weather", h)]
         y_all: pd.Series = bundle["y"]  # type: ignore[assignment]
         anchor_24: pd.Series = bundle["anchor_24"]  # type: ignore[assignment]
-        tr_mask = (y_all.index >= holdout_split.train_start) & (
-            y_all.index <= holdout_split.train_end
+        tr_mask = np.asarray(
+            (y_all.index >= holdout_split.train_start) & (y_all.index <= holdout_split.train_end),
+            dtype=bool,
         )
-        y_fit = y_all.loc[tr_mask] - anchor_24.loc[tr_mask]
+        if ramadan_strategy != "S0_keep_all":
+            tr_mask = tr_mask & ramadan_train_mask(y_all.index, h, ramadan_strategy)
+        y_fit = y_all.iloc[tr_mask] - anchor_24.iloc[tr_mask]
 
         for model_name, fam, bank_mut in (
             ("ridge", "linear", bank_lin_mut),
@@ -429,7 +463,7 @@ def _run_holdout_causality_check(
         ):
             X_orig: pd.DataFrame = bundle[fam]  # type: ignore[assignment]
             est = build_model_v3(model_name, feature_names=list(X_orig.columns))
-            est.fit(X_orig.loc[tr_mask], y_fit)
+            est.fit(X_orig.iloc[tr_mask], y_fit)
 
             pred_orig = float(anchor_24.loc[t_test]) + float(
                 est.predict(X_orig.loc[[t_test]])[0]
@@ -701,6 +735,7 @@ def _build_holdout_summary_md(
         "# Báo cáo Bước 5: Chốt mô hình trên CV & Kiểm thử độc lập Holdout Test",
         "",
         f"- **Chế độ chạy:** `{'SMOKE (4 horizons)' if is_smoke else 'FULL (24 horizons)'}`",
+        f"- **Chiến lược Ramadan:** `{locked.get('ramadan_strategy', 'S0_keep_all')}`",
         f"- **Khoảng Train cuối cùng:** `{holdout_split.train_start}` → `{holdout_split.train_end}`",
         f"- **Embargo / Gap:** `{int((holdout_split.val_start - holdout_split.train_end).total_seconds() // 3600)}h`",
         f"- **Khoảng Holdout Test (60 ngày cuối):** `{holdout_split.val_start}` → `{holdout_split.val_end}`",
@@ -812,13 +847,124 @@ def _build_holdout_summary_md(
     return "\n".join(lines) + "\n"
 
 
-def run_step5(is_smoke: bool = False) -> Path:
+def _verify_saved_models(
+    save_models_dir: Path,
+    zone_cache: dict[str, dict[tuple[str, int], dict[str, object]]],
+    holdout_preds: pd.DataFrame,
+    horizons: tuple[int, ...],
+) -> float:
+    """Nạp lại toàn bộ file .joblib từ đĩa tại mốc kiểm tra 2017-11-20 12:00 và kiểm sai số < 1e-10."""
+    joblib_files = sorted(save_models_dir.glob("*.joblib"))
+    expected_files = len(SAVE_MODEL_IDS) * len(ZONE_COLS) * len(horizons)
+    assert len(joblib_files) == expected_files, (
+        f"Kỳ vọng {expected_files} file .joblib, thực tế {len(joblib_files)}"
+    )
+
+    t_verify = pd.Timestamp("2017-11-20 12:00:00")
+    ref_df = holdout_preds[holdout_preds["origin_time"] == t_verify].set_index(
+        ["zone", "model_id", "horizon"]
+    )["y_pred"]
+
+    cand_spec = {
+        "ridge_v3_base": ("v3_base", "linear"),
+        "xgboost_v3_weather": ("v3_weather", "tree"),
+    }
+    max_abs_diff = 0.0
+    for zone in ZONE_COLS:
+        z_cache = zone_cache[zone]
+        for h in horizons:
+            reloaded_preds: dict[str, float] = {}
+            for model_id, (feat_set, fam) in cand_spec.items():
+                bundle = z_cache[(feat_set, h)]
+                X_row = bundle[fam].loc[[t_verify]]  # type: ignore[union-attr]
+                anc = float(bundle["anchor_24"].loc[t_verify])  # type: ignore[union-attr]
+                est = joblib.load(save_models_dir / f"{model_id}_{zone}_h{h:02d}.joblib")
+                pred = anc + float(est.predict(X_row)[0])
+                reloaded_preds[model_id] = pred
+                max_abs_diff = max(max_abs_diff, abs(pred - float(ref_df.loc[(zone, model_id, h)])))
+
+            ens_pred = 0.5 * reloaded_preds["ridge_v3_base"] + 0.5 * reloaded_preds["xgboost_v3_weather"]
+            max_abs_diff = max(
+                max_abs_diff,
+                abs(ens_pred - float(ref_df.loc[(zone, "ensemble_50_50", h)])),
+            )
+
+    assert max_abs_diff < 1e-10, f"Sai số nạp lại .joblib vượt ngưỡng 1e-10: {max_abs_diff}"
+    print(
+        f"Model reload verification ({expected_files} joblib files): PASSED! "
+        f"(max_abs_diff={max_abs_diff:.2e})",
+        flush=True,
+    )
+    return max_abs_diff
+
+
+def _build_s0_vs_strategy_comparison(
+    s0_dir: Path,
+    ramadan_strategy: str,
+    overall_df: pd.DataFrame,
+    by_zone_df: pd.DataFrame,
+    peak_df: pd.DataFrame,
+) -> pd.DataFrame | None:
+    """Ghép đối chứng Holdout giữa bản gốc S0_keep_all và chiến lược Ramadan mới."""
+    s0_ov_path = s0_dir / "holdout_overall_metrics.csv"
+    s0_z_path = s0_dir / "holdout_by_zone_metrics.csv"
+    if not (s0_ov_path.exists() and s0_z_path.exists()):
+        return None
+
+    s0_ov = pd.read_csv(s0_ov_path)
+    s0_z = pd.read_csv(s0_z_path).pivot(
+        index="model_id", columns="zone", values="mape_percent"
+    )
+    cur_z = by_zone_df.pivot(index="model_id", columns="zone", values="mape_percent")
+
+    s0_pk_path = s0_dir / "holdout_peak_metrics.csv"
+    has_peak = (not peak_df.empty) and s0_pk_path.exists()
+    if has_peak:
+        s0_pk_df = pd.read_csv(s0_pk_path)
+        has_peak = not s0_pk_df.empty
+        if has_peak:
+            s0_pk = s0_pk_df.groupby("model_id")["peak_mae"].mean()
+            cur_pk = peak_df.groupby("model_id")["peak_mae"].mean()
+
+    merged = s0_ov[["model_id", "mae", "rmse", "mape_percent"]].merge(
+        overall_df[["model_id", "mae", "rmse", "mape_percent"]],
+        on="model_id",
+        suffixes=("_s0", "_new"),
+    )
+    merged["strategy_new"] = ramadan_strategy
+    merged["delta_mae"] = merged["mae_new"] - merged["mae_s0"]
+    merged["delta_rmse"] = merged["rmse_new"] - merged["rmse_s0"]
+    merged["delta_mape_pp"] = merged["mape_percent_new"] - merged["mape_percent_s0"]
+
+    for z in ZONE_COLS:
+        merged[f"{z}_mape_s0"] = merged["model_id"].map(s0_z[z])
+        merged[f"{z}_mape_new"] = merged["model_id"].map(cur_z[z])
+        merged[f"delta_{z}_pp"] = merged[f"{z}_mape_new"] - merged[f"{z}_mape_s0"]
+
+    if has_peak:
+        merged["peak_mae_s0"] = merged["model_id"].map(s0_pk)
+        merged["peak_mae_new"] = merged["model_id"].map(cur_pk)
+        merged["delta_peak_mae"] = merged["peak_mae_new"] - merged["peak_mae_s0"]
+
+    return merged.sort_values("mape_percent_new").reset_index(drop=True)
+
+
+def run_step5(
+    is_smoke: bool = False,
+    ramadan_strategy: str = "S0_keep_all",
+    save_models: bool = False,
+) -> Path:
     """Chạy trọn vẹn Pha A (CV Lock) và Pha B (Holdout Test)."""
+    assert ramadan_strategy in RAMADAN_STRATEGY_CHOICES, (
+        f"ramadan_strategy không hợp lệ: {ramadan_strategy}"
+    )
     t_start = time.perf_counter()
     horizons = SMOKE_HORIZONS if is_smoke else FULL_HORIZONS
     outputs_root = ROOT_DIR / "tetouan_3zones" / "outputs"
-    out_dir = outputs_root / ("holdout_v3_smoke" if is_smoke else "holdout_v3")
+    base_folder = OUT_DIR_MAP[ramadan_strategy]
+    out_dir = outputs_root / (f"{base_folder}_smoke" if is_smoke else base_folder)
     out_dir.mkdir(parents=True, exist_ok=True)
+    save_models_dir = (out_dir / "saved_models") if (save_models and not is_smoke) else None
 
     df_hourly = pd.read_parquet(outputs_root / "hourly_clean.parquet")
     holdout_split = make_holdout_split(df_hourly.index, holdout_days=60, max_horizon=24)
@@ -835,7 +981,12 @@ def run_step5(is_smoke: bool = False) -> Path:
 
     # --- PHA A ---
     cv_sel_df, locked = _run_phase_a_cv_and_lock(
-        df_hourly, cv_splits, horizons, zone_cache, is_smoke=is_smoke
+        df_hourly,
+        cv_splits,
+        horizons,
+        zone_cache,
+        is_smoke=is_smoke,
+        ramadan_strategy=ramadan_strategy,
     )
     cv_sel_path = out_dir / "cv_stress_and_peak_selection.csv"
     cv_sel_df.to_csv(cv_sel_path, index=False)
@@ -845,10 +996,21 @@ def run_step5(is_smoke: bool = False) -> Path:
     print(f"Đã khóa lựa chọn CV tại: {locked_path} -> primary={locked['selected_primary_model']}", flush=True)
 
     # --- PHA B ---
-    print("=== PHA B: Chấm 1 lần duy nhất trên Holdout Test 60 ngày cuối ===", flush=True)
-    _run_holdout_causality_check(df_hourly, holdout_split, horizons, zone_cache)
+    print(f"=== PHA B [{ramadan_strategy}]: Chấm 1 lần duy nhất trên Holdout Test 60 ngày cuối ===", flush=True)
+    _run_holdout_causality_check(
+        df_hourly, holdout_split, horizons, zone_cache, ramadan_strategy=ramadan_strategy
+    )
 
-    holdout_preds = _fit_predict_window(df_hourly, holdout_split, horizons, zone_cache)
+    holdout_preds = _fit_predict_window(
+        df_hourly,
+        holdout_split,
+        horizons,
+        zone_cache,
+        ramadan_strategy=ramadan_strategy,
+        save_models_dir=save_models_dir,
+    )
+    if save_models_dir is not None:
+        _verify_saved_models(save_models_dir, zone_cache, holdout_preds, horizons)
     assert not holdout_preds.isna().any().any(), "test_predictions có NaN!"
     expected_per_zm = 1440 * len(horizons)
     counts = holdout_preds.groupby(["zone", "model_id"]).size()
@@ -958,7 +1120,17 @@ def run_step5(is_smoke: bool = False) -> Path:
     for p in expected_outputs:
         assert p.exists() and p.stat().st_size > 0, f"Thiếu hoặc rỗng file: {p}"
 
-    print(f"\nHoàn tất Bước 5 trong {time.perf_counter() - t_start:.1f}s! Lưu {len(expected_outputs)} files tại: {out_dir}")
+    if ramadan_strategy != "S0_keep_all":
+        s0_dir = outputs_root / ("holdout_v3_smoke" if is_smoke else "holdout_v3")
+        cmp_df = _build_s0_vs_strategy_comparison(
+            s0_dir, ramadan_strategy, overall_df, by_zone_df, peak_df
+        )
+        if cmp_df is not None:
+            cmp_path = out_dir / "holdout_s0_vs_s2_comparison.csv"
+            cmp_df.to_csv(cmp_path, index=False)
+            print(f"\nĐã xuất bảng đối chứng S0 vs {ramadan_strategy}: {cmp_path}")
+
+    print(f"\nHoàn tất Bước 5 [{ramadan_strategy}] trong {time.perf_counter() - t_start:.1f}s! Lưu tại: {out_dir}")
     print("\n=== HOLDOUT TEST OVERALL ===")
     print(overall_df.to_string(index=False))
     return summary_md
@@ -969,10 +1141,25 @@ def main() -> None:
     parser.add_argument(
         "--smoke",
         action="store_true",
-        help="Chạy nhanh 4 horizons (1, 6, 12, 24) và xuất ra outputs/holdout_v3_smoke/",
+        help="Chạy nhanh 4 horizons (1, 6, 12, 24) và xuất ra thư mục _smoke/",
+    )
+    parser.add_argument(
+        "--ramadan-strategy",
+        choices=RAMADAN_STRATEGY_CHOICES,
+        default="S0_keep_all",
+        help="Chiến lược xử lý sự kiện Ramadan chỉ áp dụng trên tập Train.",
+    )
+    parser.add_argument(
+        "--save-models",
+        action="store_true",
+        help="Lưu 144 mô hình .joblib của ensemble_50_50 và kiểm chứng nạp lại (chỉ bản full).",
     )
     args = parser.parse_args()
-    run_step5(is_smoke=args.smoke)
+    run_step5(
+        is_smoke=args.smoke,
+        ramadan_strategy=args.ramadan_strategy,
+        save_models=args.save_models,
+    )
 
 
 if __name__ == "__main__":
