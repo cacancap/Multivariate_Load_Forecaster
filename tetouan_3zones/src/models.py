@@ -186,8 +186,32 @@ def build_model_v3(
             l2_regularization=1.0,
             random_state=random_state,
         )
+    if model_name == "hist_gbm_l1":
+        return HistGradientBoostingRegressor(
+            loss="absolute_error",
+            max_iter=120,
+            learning_rate=0.06,
+            max_leaf_nodes=31,
+            min_samples_leaf=20,
+            l2_regularization=1.0,
+            random_state=random_state,
+        )
     if model_name == "xgboost":
         return XGBRegressor(
+            n_estimators=120,
+            max_depth=5,
+            learning_rate=0.05,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            reg_lambda=5.0,
+            tree_method="hist",
+            n_jobs=4,
+            random_state=random_state,
+            verbosity=0,
+        )
+    if model_name == "xgboost_l1":
+        return XGBRegressor(
+            objective="reg:absoluteerror",
             n_estimators=120,
             max_depth=5,
             learning_rate=0.05,

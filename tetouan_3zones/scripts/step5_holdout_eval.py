@@ -67,13 +67,21 @@ OUT_DIR_MAP: dict[str, str] = {
     "S1_exclude_ramadan_train": "holdout_v3_ramadan_s1",
     "S2_exclude_boundaries_only": "holdout_v3_ramadan_s2",
 }
-SAVE_MODEL_IDS: tuple[str, ...] = ("ridge_v3_base", "xgboost_v3_weather")
+SAVE_MODEL_IDS_L2: tuple[str, ...] = ("ridge_v3_base", "xgboost_v3_weather")
+SAVE_MODEL_IDS_HYBRID: tuple[str, ...] = ("ridge_v3_base", "hgb_l1_v3_base")
+LOSS_MODE_CHOICES: tuple[str, ...] = ("l2", "hybrid_l1")
 
 ML_CANDIDATES: tuple[tuple[str, str, str, str], ...] = (
     ("ridge_v3_base", "v3_base", "linear", "ridge"),
     ("ridge_v3_weather", "v3_weather", "linear", "ridge"),
     ("xgboost_v3_base", "v3_base", "tree", "xgboost"),
     ("xgboost_v3_weather", "v3_weather", "tree", "xgboost"),
+)
+
+ML_CANDIDATES_HYBRID_L1: tuple[tuple[str, str, str, str], ...] = (
+    ("ridge_v3_base", "v3_base", "linear", "ridge"),
+    ("hgb_l1_v3_base", "v3_base", "tree", "hist_gbm_l1"),
+    ("xgb_l1_v3_weather", "v3_weather", "tree", "xgboost_l1"),
 )
 
 ALL_MODEL_ORDER: tuple[str, ...] = (
@@ -86,6 +94,24 @@ ALL_MODEL_ORDER: tuple[str, ...] = (
     "ensemble_50_50",
 )
 
+ALL_MODEL_ORDER_HYBRID_L1: tuple[str, ...] = (
+    "naive_24h",
+    "naive_168h",
+    "ridge_v3_base",
+    "hgb_l1_v3_base",
+    "xgb_l1_v3_weather",
+    "ens_hybrid_ridge_hgb_l1",
+    "ens_hybrid_ridge_xgb_l1",
+    "ens_hybrid_3way",
+)
+
+ENSEMBLE_IDS: set[str] = {
+    "ensemble_50_50",
+    "ens_hybrid_ridge_hgb_l1",
+    "ens_hybrid_ridge_xgb_l1",
+    "ens_hybrid_3way",
+}
+
 MODEL_COLORS: dict[str, str] = {
     "naive_24h": "#555555",
     "naive_168h": "#999999",
@@ -94,6 +120,11 @@ MODEL_COLORS: dict[str, str] = {
     "xgboost_v3_base": "#ff7f0e",
     "xgboost_v3_weather": "#2ca02c",
     "ensemble_50_50": "#9467bd",
+    "hgb_l1_v3_base": "#17becf",
+    "xgb_l1_v3_weather": "#ff7f0e",
+    "ens_hybrid_ridge_hgb_l1": "#2ca02c",
+    "ens_hybrid_ridge_xgb_l1": "#9467bd",
+    "ens_hybrid_3way": "#d62728",
 }
 
 
@@ -185,6 +216,7 @@ def _fit_predict_window(
     zone_cache: dict[str, dict[tuple[str, int], dict[str, object]]],
     ramadan_strategy: str = "S0_keep_all",
     save_models_dir: Path | None = None,
+    loss_mode: str = "l2",
 ) -> pd.DataFrame:
     """Huấn luyện trên [split.train_start..train_end] và dự báo trên [split.val_start..val_end]."""
     frames: list[pd.DataFrame] = []
@@ -195,6 +227,9 @@ def _fit_predict_window(
 
     if save_models_dir is not None:
         save_models_dir.mkdir(parents=True, exist_ok=True)
+
+    candidates = ML_CANDIDATES_HYBRID_L1 if loss_mode == "hybrid_l1" else ML_CANDIDATES
+    save_ids = SAVE_MODEL_IDS_HYBRID if loss_mode == "hybrid_l1" else SAVE_MODEL_IDS_L2
 
     for zone in ZONE_COLS:
         frames.extend(
@@ -207,7 +242,7 @@ def _fit_predict_window(
             y_val_ref: np.ndarray | None = None
             eval_origins_h: pd.DatetimeIndex | None = None
 
-            for model_id, feat_set, family, model_name in ML_CANDIDATES:
+            for model_id, feat_set, family, model_name in candidates:
                 bundle = z_cache[(feat_set, h)]
                 X_all: pd.DataFrame = bundle[family]  # type: ignore[assignment]
                 y_all: pd.Series = bundle["y"]  # type: ignore[assignment]
@@ -241,7 +276,7 @@ def _fit_predict_window(
                     model_name, feature_names=list(X_all.columns)
                 )
                 estimator.fit(X_train, y_fit)
-                if save_models_dir is not None and model_id in SAVE_MODEL_IDS:
+                if save_models_dir is not None and model_id in save_ids:
                     joblib.dump(estimator, save_models_dir / f"{model_id}_{zone}_h{h:02d}.joblib")
                 y_pred = anc_va.to_numpy(dtype=float) + estimator.predict(X_val)
 
@@ -262,20 +297,46 @@ def _fit_predict_window(
                     })
                 )
 
-            # Ensemble 50/50 không tốn thêm chi phí fit
-            ens_pred = 0.5 * preds_by_model["ridge_v3_base"] + 0.5 * preds_by_model["xgboost_v3_weather"]
             assert eval_origins_h is not None and y_val_ref is not None
-            frames.append(
-                pd.DataFrame({
-                    "zone": zone,
-                    "model_id": "ensemble_50_50",
-                    "origin_time": eval_origins_h,
-                    "target_time": eval_origins_h + pd.Timedelta(hours=h),
-                    "horizon": h,
-                    "y_true": y_val_ref,
-                    "y_pred": ens_pred,
-                })
-            )
+            if loss_mode == "hybrid_l1":
+                ens_specs = (
+                    (
+                        "ens_hybrid_ridge_hgb_l1",
+                        0.5 * preds_by_model["ridge_v3_base"] + 0.5 * preds_by_model["hgb_l1_v3_base"],
+                    ),
+                    (
+                        "ens_hybrid_ridge_xgb_l1",
+                        0.5 * preds_by_model["ridge_v3_base"] + 0.5 * preds_by_model["xgb_l1_v3_weather"],
+                    ),
+                    (
+                        "ens_hybrid_3way",
+                        (
+                            preds_by_model["ridge_v3_base"]
+                            + preds_by_model["hgb_l1_v3_base"]
+                            + preds_by_model["xgb_l1_v3_weather"]
+                        ) / 3.0,
+                    ),
+                )
+            else:
+                ens_specs = (
+                    (
+                        "ensemble_50_50",
+                        0.5 * preds_by_model["ridge_v3_base"] + 0.5 * preds_by_model["xgboost_v3_weather"],
+                    ),
+                )
+
+            for ens_id, ens_pred in ens_specs:
+                frames.append(
+                    pd.DataFrame({
+                        "zone": zone,
+                        "model_id": ens_id,
+                        "origin_time": eval_origins_h,
+                        "target_time": eval_origins_h + pd.Timedelta(hours=h),
+                        "horizon": h,
+                        "y_true": y_val_ref,
+                        "y_pred": ens_pred,
+                    })
+                )
 
     return pd.concat(frames, ignore_index=True)
 
@@ -287,16 +348,26 @@ def _run_phase_a_cv_and_lock(
     zone_cache: dict[str, dict[tuple[str, int], dict[str, object]]],
     is_smoke: bool,
     ramadan_strategy: str = "S0_keep_all",
+    loss_mode: str = "l2",
 ) -> tuple[pd.DataFrame, dict]:
     """Pha A: Chấm Peak Error & Stress-test trên 4 folds CV và khóa lựa chọn trước khi chạm Holdout."""
-    print(f"=== PHA A [{ramadan_strategy}]: Đánh giá Peak & Stress-test 3 kịch bản trên 4-fold CV (Holdout khóa kín) ===", flush=True)
+    print(
+        f"=== PHA A [{ramadan_strategy} | {loss_mode}]: Đánh giá Peak & Stress-test 3 kịch bản trên 4-fold CV (Holdout khóa kín) ===",
+        flush=True,
+    )
     cv_pred_parts: list[pd.DataFrame] = []
     cv_masked_parts: list[pd.DataFrame] = []
+    model_order = ALL_MODEL_ORDER_HYBRID_L1 if loss_mode == "hybrid_l1" else ALL_MODEL_ORDER
 
     for split in cv_splits:
         t_f = time.perf_counter()
         fold_preds = _fit_predict_window(
-            df_hourly, split, horizons, zone_cache, ramadan_strategy=ramadan_strategy
+            df_hourly,
+            split,
+            horizons,
+            zone_cache,
+            ramadan_strategy=ramadan_strategy,
+            loss_mode=loss_mode,
         )
         fold_preds["fold"] = split.name
         cv_pred_parts.append(fold_preds)
@@ -319,7 +390,7 @@ def _run_phase_a_cv_and_lock(
         m_z = compute_extended_metrics(sub["y_true"].to_numpy(), sub["y_pred"].to_numpy())
         zone_mapes[(str(model_id), str(zone))] = m_z["mape_percent"]
 
-    for model_id in ALL_MODEL_ORDER:
+    for model_id in model_order:
         sub = cv_preds_all[cv_preds_all["model_id"] == model_id]
         m = compute_extended_metrics(sub["y_true"].to_numpy(), sub["y_pred"].to_numpy())
         beats_all = all(
@@ -380,7 +451,7 @@ def _run_phase_a_cv_and_lock(
 
     # Quy tắc khóa lựa chọn mô hình trên CV (chỉ xét các ứng viên ML, không chọn baseline)
     ml_sel = sel_df[~sel_df["model_id"].isin(BASELINE_LAGS.keys())].copy()
-    single_sel = ml_sel[ml_sel["model_id"] != "ensemble_50_50"].copy()
+    single_sel = ml_sel[~ml_sel["model_id"].isin(ENSEMBLE_IDS)].copy()
 
     def _apply_tiebreak_rule(cand_df: pd.DataFrame) -> pd.Series:
         ordered = cand_df.sort_values("cv_mape_overall").reset_index(drop=True)
@@ -397,11 +468,13 @@ def _run_phase_a_cv_and_lock(
 
     best_single_row = _apply_tiebreak_rule(single_sel)
     primary_row = _apply_tiebreak_rule(ml_sel)
-    ens_row = ml_sel[ml_sel["model_id"] == "ensemble_50_50"].iloc[0]
+    primary_ens_name = "ens_hybrid_ridge_hgb_l1" if loss_mode == "hybrid_l1" else "ensemble_50_50"
+    ens_row = ml_sel[ml_sel["model_id"] == primary_ens_name].iloc[0]
 
     locked = {
         "selection_phase": "Phase A - 4-fold Expanding CV (Holdout Locked)",
         "ramadan_strategy": ramadan_strategy,
+        "loss_mode": loss_mode,
         "selection_rule": (
             "Lowest cv_mape_overall; if a candidate is within 0.05 pp MAPE "
             "and has strictly lower cv_rmse_overall, prefer the lower-RMSE candidate."
@@ -409,7 +482,7 @@ def _run_phase_a_cv_and_lock(
         "horizons": list(horizons),
         "selected_primary_model": str(primary_row["model_id"]),
         "best_single_model": str(best_single_row["model_id"]),
-        "ensemble_model": "ensemble_50_50",
+        "ensemble_model": primary_ens_name,
         "primary_cv_metrics": {
             k: (bool(v) if isinstance(v, (bool, np.bool_)) else (None if pd.isna(v) else float(v) if isinstance(v, (int, float, np.number)) else str(v)))
             for k, v in primary_row.items()
@@ -432,6 +505,7 @@ def _run_holdout_causality_check(
     horizons: tuple[int, ...],
     zone_cache: dict[str, dict[tuple[str, int], dict[str, object]]],
     ramadan_strategy: str = "S0_keep_all",
+    loss_mode: str = "l2",
 ) -> None:
     """Kiểm định bất biến tương lai 24/24 bước tại mốc giữa Holdout Test."""
     t_test = pd.Timestamp("2017-11-20 12:00:00")
@@ -440,27 +514,40 @@ def _run_holdout_causality_check(
     df_mut = df_hourly.copy()
     df_mut.loc[df_mut.index > t_test, :] = -99999.0
     presets = get_v3_feature_presets()
-    cfg_w = presets["v3_weather"]
-    bank_lin_mut = build_origin_feature_bank_v3(df_mut, "zone_1", cfg_w, "linear")
-    bank_tree_mut = build_origin_feature_bank_v3(df_mut, "zone_1", cfg_w, "tree")
+    mut_banks = {
+        (feat_set, fam): build_origin_feature_bank_v3(
+            df_mut, "zone_1", presets[feat_set], fam
+        )
+        for feat_set in ("v3_base", "v3_weather")
+        for fam in ("linear", "tree")
+    }
+
+    if loss_mode == "hybrid_l1":
+        check_specs = (
+            ("ridge", "v3_base", "linear"),
+            ("hist_gbm_l1", "v3_base", "tree"),
+            ("xgboost_l1", "v3_weather", "tree"),
+        )
+    else:
+        check_specs = (
+            ("ridge", "v3_weather", "linear"),
+            ("xgboost", "v3_weather", "tree"),
+        )
 
     z1_cache = zone_cache["zone_1"]
     for h in horizons:
-        bundle = z1_cache[("v3_weather", h)]
-        y_all: pd.Series = bundle["y"]  # type: ignore[assignment]
-        anchor_24: pd.Series = bundle["anchor_24"]  # type: ignore[assignment]
-        tr_mask = np.asarray(
-            (y_all.index >= holdout_split.train_start) & (y_all.index <= holdout_split.train_end),
-            dtype=bool,
-        )
-        if ramadan_strategy != "S0_keep_all":
-            tr_mask = tr_mask & ramadan_train_mask(y_all.index, h, ramadan_strategy)
-        y_fit = y_all.iloc[tr_mask] - anchor_24.iloc[tr_mask]
+        for model_name, feat_set, fam in check_specs:
+            bundle = z1_cache[(feat_set, h)]
+            y_all: pd.Series = bundle["y"]  # type: ignore[assignment]
+            anchor_24: pd.Series = bundle["anchor_24"]  # type: ignore[assignment]
+            tr_mask = np.asarray(
+                (y_all.index >= holdout_split.train_start) & (y_all.index <= holdout_split.train_end),
+                dtype=bool,
+            )
+            if ramadan_strategy != "S0_keep_all":
+                tr_mask = tr_mask & ramadan_train_mask(y_all.index, h, ramadan_strategy)
+            y_fit = y_all.iloc[tr_mask] - anchor_24.iloc[tr_mask]
 
-        for model_name, fam, bank_mut in (
-            ("ridge", "linear", bank_lin_mut),
-            ("xgboost", "tree", bank_tree_mut),
-        ):
             X_orig: pd.DataFrame = bundle[fam]  # type: ignore[assignment]
             est = build_model_v3(model_name, feature_names=list(X_orig.columns))
             est.fit(X_orig.iloc[tr_mask], y_fit)
@@ -470,7 +557,12 @@ def _run_holdout_causality_check(
             )
 
             X_mut, _ = build_horizon_dataset_v3(
-                df_mut, "zone_1", h, cfg_v3=cfg_w, model_family=fam, origin_bank=bank_mut
+                df_mut,
+                "zone_1",
+                h,
+                cfg_v3=presets[feat_set],
+                model_family=fam,
+                origin_bank=mut_banks[(feat_set, fam)],
             )
             anc_mut = float(df_mut["zone_1"].loc[t_test + pd.Timedelta(hours=h - 24)])
             pred_mut = anc_mut + float(est.predict(X_mut.loc[[t_test]])[0])
@@ -479,21 +571,26 @@ def _run_holdout_causality_check(
                 f"RÒ RỈ TƯƠNG LAI trên Holdout ({model_name} | h={h})!"
             )
 
-    print(f"Causality Check {len(horizons)}/{len(horizons)}: PASSED!", flush=True)
+    print(
+        f"Causality Check {len(horizons)}/{len(horizons)} "
+        f"({', '.join(m for m, _, _ in check_specs)}): PASSED!",
+        flush=True,
+    )
 
 
 def _plot_holdout_overall_by_zone(
     by_zone_df: pd.DataFrame,
     overall_df: pd.DataFrame,
     out_path: Path,
+    model_order: tuple[str, ...] = ALL_MODEL_ORDER,
 ) -> None:
     """Biểu đồ 1: Holdout MAPE theo từng Zone và Overall."""
     categories = [*ZONE_COLS, "Overall"]
     x = np.arange(len(categories))
-    width = 0.115
+    width = 0.78 / len(model_order)
 
     fig, ax = plt.subplots(figsize=(14.5, 5.8))
-    for idx, model_id in enumerate(ALL_MODEL_ORDER):
+    for idx, model_id in enumerate(model_order):
         vals = [
             float(
                 by_zone_df[
@@ -504,7 +601,7 @@ def _plot_holdout_overall_by_zone(
         ] + [
             float(overall_df[overall_df["model_id"] == model_id]["mape_percent"].iloc[0])
         ]
-        offset = (idx - (len(ALL_MODEL_ORDER) - 1) / 2.0) * width
+        offset = (idx - (len(model_order) - 1) / 2.0) * width
         bars = ax.bar(
             x + offset,
             vals,
@@ -541,10 +638,11 @@ def _plot_holdout_mape_by_horizon(
     by_horizon_df: pd.DataFrame,
     horizons: tuple[int, ...],
     out_path: Path,
+    model_order: tuple[str, ...] = ALL_MODEL_ORDER,
 ) -> None:
     """Biểu đồ 2: Đường cong Holdout MAPE theo horizon h=1..24."""
     fig, ax = plt.subplots(figsize=(12, 5.2))
-    for model_id in ALL_MODEL_ORDER:
+    for model_id in model_order:
         if model_id == "naive_168h":
             continue
         sub = (
@@ -553,7 +651,7 @@ def _plot_holdout_mape_by_horizon(
             .reindex(horizons)
         )
         ls = "--" if model_id == "naive_24h" else "-"
-        lw = 2.4 if model_id == "ensemble_50_50" else 1.8
+        lw = 2.4 if model_id in ("ensemble_50_50", "ens_hybrid_ridge_hgb_l1") else 1.8
         ax.plot(
             list(horizons),
             sub.to_numpy(),
@@ -580,9 +678,10 @@ def _plot_holdout_peak_and_bias(
     peak_df: pd.DataFrame,
     horizons: tuple[int, ...],
     out_path: Path,
+    model_order: tuple[str, ...] = ALL_MODEL_ORDER,
 ) -> None:
     """Biểu đồ 3: Peak MAE & Peak Signed Error so trực diện với naive_24h."""
-    models_plot = [m for m in ALL_MODEL_ORDER if m != "naive_168h"]
+    models_plot = [m for m in model_order if m != "naive_168h"]
     if peak_df.empty or len(horizons) != 24:
         fig, ax = plt.subplots(figsize=(8, 3.5))
         ax.text(
@@ -601,7 +700,7 @@ def _plot_holdout_peak_and_bias(
 
     fig, axes = plt.subplots(1, 2, figsize=(14.5, 5.2))
     x = np.arange(len(ZONE_COLS))
-    width = 0.13
+    width = 0.78 / len(models_plot)
 
     for ax, metric_col, title, ylabel in (
         (axes[0], "peak_mae", "24h Peak Load MAE vs naive_24h", "Peak MAE (kW / unit)"),
@@ -656,6 +755,7 @@ def _plot_holdout_peak_and_bias(
 def _plot_holdout_stress_test(
     stress_df: pd.DataFrame,
     out_path: Path,
+    model_order: tuple[str, ...] = ALL_MODEL_ORDER,
 ) -> None:
     """Biểu đồ 4: Stress-test 3 kịch bản (trung bình 3 Zones) so với ngày bình thường."""
     scen_labels = {
@@ -665,7 +765,7 @@ def _plot_holdout_stress_test(
         "type3a_ramp_up_ge_q95": "Type 3a\n(Ramp >=Q95)",
         "type3b_abs_ramp_ge_q90": "Type 3b\n(|Ramp|>=Q90)",
     }
-    models_plot = [m for m in ALL_MODEL_ORDER if m != "naive_168h"]
+    models_plot = [m for m in model_order if m != "naive_168h"]
     agg = (
         stress_df.groupby(["scenario", "model_id"], as_index=False)["mape_percent"]
         .mean()
@@ -679,7 +779,7 @@ def _plot_holdout_stress_test(
         "type3b_abs_ramp_ge_q90",
     ]
     x = np.arange(len(scens))
-    width = 0.13
+    width = 0.78 / len(models_plot)
 
     fig, ax = plt.subplots(figsize=(14.5, 5.6))
     for idx, model_id in enumerate(models_plot):
@@ -736,6 +836,7 @@ def _build_holdout_summary_md(
         "",
         f"- **Chế độ chạy:** `{'SMOKE (4 horizons)' if is_smoke else 'FULL (24 horizons)'}`",
         f"- **Chiến lược Ramadan:** `{locked.get('ramadan_strategy', 'S0_keep_all')}`",
+        f"- **Chế độ hàm mất mát:** `{locked.get('loss_mode', 'l2')}`",
         f"- **Khoảng Train cuối cùng:** `{holdout_split.train_start}` → `{holdout_split.train_end}`",
         f"- **Embargo / Gap:** `{int((holdout_split.val_start - holdout_split.train_end).total_seconds() // 3600)}h`",
         f"- **Khoảng Holdout Test (60 ngày cuối):** `{holdout_split.val_start}` → `{holdout_split.val_end}`",
@@ -852,10 +953,12 @@ def _verify_saved_models(
     zone_cache: dict[str, dict[tuple[str, int], dict[str, object]]],
     holdout_preds: pd.DataFrame,
     horizons: tuple[int, ...],
+    loss_mode: str = "l2",
 ) -> float:
     """Nạp lại toàn bộ file .joblib từ đĩa tại mốc kiểm tra 2017-11-20 12:00 và kiểm sai số < 1e-10."""
+    save_ids = SAVE_MODEL_IDS_HYBRID if loss_mode == "hybrid_l1" else SAVE_MODEL_IDS_L2
     joblib_files = sorted(save_models_dir.glob("*.joblib"))
-    expected_files = len(SAVE_MODEL_IDS) * len(ZONE_COLS) * len(horizons)
+    expected_files = len(save_ids) * len(ZONE_COLS) * len(horizons)
     assert len(joblib_files) == expected_files, (
         f"Kỳ vọng {expected_files} file .joblib, thực tế {len(joblib_files)}"
     )
@@ -865,10 +968,21 @@ def _verify_saved_models(
         ["zone", "model_id", "horizon"]
     )["y_pred"]
 
-    cand_spec = {
-        "ridge_v3_base": ("v3_base", "linear"),
-        "xgboost_v3_weather": ("v3_weather", "tree"),
-    }
+    if loss_mode == "hybrid_l1":
+        cand_spec = {
+            "ridge_v3_base": ("v3_base", "linear"),
+            "hgb_l1_v3_base": ("v3_base", "tree"),
+        }
+        ens_name = "ens_hybrid_ridge_hgb_l1"
+        comp_a, comp_b = "ridge_v3_base", "hgb_l1_v3_base"
+    else:
+        cand_spec = {
+            "ridge_v3_base": ("v3_base", "linear"),
+            "xgboost_v3_weather": ("v3_weather", "tree"),
+        }
+        ens_name = "ensemble_50_50"
+        comp_a, comp_b = "ridge_v3_base", "xgboost_v3_weather"
+
     max_abs_diff = 0.0
     for zone in ZONE_COLS:
         z_cache = zone_cache[zone]
@@ -883,10 +997,10 @@ def _verify_saved_models(
                 reloaded_preds[model_id] = pred
                 max_abs_diff = max(max_abs_diff, abs(pred - float(ref_df.loc[(zone, model_id, h)])))
 
-            ens_pred = 0.5 * reloaded_preds["ridge_v3_base"] + 0.5 * reloaded_preds["xgboost_v3_weather"]
+            ens_pred = 0.5 * reloaded_preds[comp_a] + 0.5 * reloaded_preds[comp_b]
             max_abs_diff = max(
                 max_abs_diff,
-                abs(ens_pred - float(ref_df.loc[(zone, "ensemble_50_50", h)])),
+                abs(ens_pred - float(ref_df.loc[(zone, ens_name, h)])),
             )
 
     assert max_abs_diff < 1e-10, f"Sai số nạp lại .joblib vượt ngưỡng 1e-10: {max_abs_diff}"
@@ -896,6 +1010,104 @@ def _verify_saved_models(
         flush=True,
     )
     return max_abs_diff
+
+
+def _extract_milestone_row(
+    label: str,
+    model_id: str,
+    ov_df: pd.DataFrame,
+    z_df: pd.DataFrame,
+    pk_df: pd.DataFrame,
+    st_df: pd.DataFrame,
+) -> dict:
+    """Trích 1 dòng tổng hợp đủ Overall, Zone, Peak và Stress-test cho bảng 3 mốc."""
+    r_ov = ov_df[ov_df["model_id"] == model_id].iloc[0]
+    z_piv = z_df[z_df["model_id"] == model_id].set_index("zone")["mape_percent"]
+    st_piv = (
+        st_df[st_df["model_id"] == model_id]
+        .groupby("scenario")["mape_percent"]
+        .mean()
+    )
+
+    row: dict[str, object] = {
+        "milestone": label,
+        "model_id": model_id,
+        "mae": float(r_ov["mae"]),
+        "rmse": float(r_ov["rmse"]),
+        "mape_percent": float(r_ov["mape_percent"]),
+        "delta_vs_naive24_pp": float(r_ov["delta_vs_naive24_pp"]),
+        "zone_1_mape": float(z_piv.loc["zone_1"]),
+        "zone_2_mape": float(z_piv.loc["zone_2"]),
+        "zone_3_mape": float(z_piv.loc["zone_3"]),
+    }
+
+    if not pk_df.empty and model_id in set(pk_df["model_id"]):
+        pk_m = pk_df[pk_df["model_id"] == model_id]
+        row["peak_mae"] = float(pk_m["peak_mae"].mean())
+        row["peak_timing_error_h"] = float(pk_m["peak_timing_error_h"].mean())
+    else:
+        row["peak_mae"] = np.nan
+        row["peak_timing_error_h"] = np.nan
+
+    for scen, col_name in (
+        ("normal_non_stress", "stress_normal_mape"),
+        ("type1_day_shift_gt8pct", "stress_type1_mape"),
+        ("type2_double_baseline_fail_gt8pct", "stress_type2_mape"),
+        ("type3a_ramp_up_ge_q95", "stress_type3a_mape"),
+        ("type3b_abs_ramp_ge_q90", "stress_type3b_mape"),
+    ):
+        row[col_name] = float(st_piv.loc[scen]) if scen in st_piv.index else np.nan
+    return row
+
+
+def _build_3milestones_comparison(
+    outputs_root: Path,
+    is_smoke: bool,
+    cur_overall_df: pd.DataFrame,
+    cur_zone_df: pd.DataFrame,
+    cur_peak_df: pd.DataFrame,
+    cur_stress_df: pd.DataFrame,
+) -> pd.DataFrame | None:
+    """Ghép bảng đối chứng 3 mốc tiến hóa: S0-L2 -> S2-L2 -> S2-Hybrid-L1."""
+    s0_dir = outputs_root / ("holdout_v3_smoke" if is_smoke else "holdout_v3")
+    s2_dir = outputs_root / ("holdout_v3_ramadan_s2_smoke" if is_smoke else "holdout_v3_ramadan_s2")
+    required = [
+        s0_dir / "holdout_overall_metrics.csv",
+        s0_dir / "holdout_by_zone_metrics.csv",
+        s0_dir / "holdout_stress_test.csv",
+        s2_dir / "holdout_overall_metrics.csv",
+        s2_dir / "holdout_by_zone_metrics.csv",
+        s2_dir / "holdout_stress_test.csv",
+    ]
+    if not all(p.exists() for p in required):
+        return None
+
+    def _read_pk(d: Path) -> pd.DataFrame:
+        p = d / "holdout_peak_metrics.csv"
+        return pd.read_csv(p) if p.exists() else pd.DataFrame()
+
+    s0_ov, s0_z, s0_pk, s0_st = (
+        pd.read_csv(s0_dir / "holdout_overall_metrics.csv"),
+        pd.read_csv(s0_dir / "holdout_by_zone_metrics.csv"),
+        _read_pk(s0_dir),
+        pd.read_csv(s0_dir / "holdout_stress_test.csv"),
+    )
+    s2_ov, s2_z, s2_pk, s2_st = (
+        pd.read_csv(s2_dir / "holdout_overall_metrics.csv"),
+        pd.read_csv(s2_dir / "holdout_by_zone_metrics.csv"),
+        _read_pk(s2_dir),
+        pd.read_csv(s2_dir / "holdout_stress_test.csv"),
+    )
+
+    rows = [
+        _extract_milestone_row("Baseline", "naive_24h", s0_ov, s0_z, s0_pk, s0_st),
+        _extract_milestone_row("Milestone 1 (S0-L2)", "ensemble_50_50", s0_ov, s0_z, s0_pk, s0_st),
+        _extract_milestone_row("Milestone 2 (S2-L2)", "ensemble_50_50", s2_ov, s2_z, s2_pk, s2_st),
+        _extract_milestone_row("Milestone 3 (S2-Hybrid-L1)", "ens_hybrid_ridge_hgb_l1", cur_overall_df, cur_zone_df, cur_peak_df, cur_stress_df),
+        _extract_milestone_row("Milestone 3 (S2-Hybrid-L1)", "ens_hybrid_3way", cur_overall_df, cur_zone_df, cur_peak_df, cur_stress_df),
+        _extract_milestone_row("Milestone 3 (S2-Hybrid-L1)", "ens_hybrid_ridge_xgb_l1", cur_overall_df, cur_zone_df, cur_peak_df, cur_stress_df),
+    ]
+    return pd.DataFrame(rows)
 
 
 def _build_s0_vs_strategy_comparison(
@@ -953,18 +1165,24 @@ def run_step5(
     is_smoke: bool = False,
     ramadan_strategy: str = "S0_keep_all",
     save_models: bool = False,
+    loss_mode: str = "l2",
 ) -> Path:
     """Chạy trọn vẹn Pha A (CV Lock) và Pha B (Holdout Test)."""
     assert ramadan_strategy in RAMADAN_STRATEGY_CHOICES, (
         f"ramadan_strategy không hợp lệ: {ramadan_strategy}"
     )
+    assert loss_mode in LOSS_MODE_CHOICES, f"loss_mode không hợp lệ: {loss_mode}"
+
     t_start = time.perf_counter()
     horizons = SMOKE_HORIZONS if is_smoke else FULL_HORIZONS
     outputs_root = ROOT_DIR / "tetouan_3zones" / "outputs"
     base_folder = OUT_DIR_MAP[ramadan_strategy]
+    if loss_mode == "hybrid_l1":
+        base_folder = f"{base_folder}_hybrid_l1"
     out_dir = outputs_root / (f"{base_folder}_smoke" if is_smoke else base_folder)
     out_dir.mkdir(parents=True, exist_ok=True)
     save_models_dir = (out_dir / "saved_models") if (save_models and not is_smoke) else None
+    model_order = ALL_MODEL_ORDER_HYBRID_L1 if loss_mode == "hybrid_l1" else ALL_MODEL_ORDER
 
     df_hourly = pd.read_parquet(outputs_root / "hourly_clean.parquet")
     holdout_split = make_holdout_split(df_hourly.index, holdout_days=60, max_horizon=24)
@@ -987,6 +1205,7 @@ def run_step5(
         zone_cache,
         is_smoke=is_smoke,
         ramadan_strategy=ramadan_strategy,
+        loss_mode=loss_mode,
     )
     cv_sel_path = out_dir / "cv_stress_and_peak_selection.csv"
     cv_sel_df.to_csv(cv_sel_path, index=False)
@@ -996,9 +1215,14 @@ def run_step5(
     print(f"Đã khóa lựa chọn CV tại: {locked_path} -> primary={locked['selected_primary_model']}", flush=True)
 
     # --- PHA B ---
-    print(f"=== PHA B [{ramadan_strategy}]: Chấm 1 lần duy nhất trên Holdout Test 60 ngày cuối ===", flush=True)
+    print(f"=== PHA B [{ramadan_strategy} | {loss_mode}]: Chấm 1 lần duy nhất trên Holdout Test 60 ngày cuối ===", flush=True)
     _run_holdout_causality_check(
-        df_hourly, holdout_split, horizons, zone_cache, ramadan_strategy=ramadan_strategy
+        df_hourly,
+        holdout_split,
+        horizons,
+        zone_cache,
+        ramadan_strategy=ramadan_strategy,
+        loss_mode=loss_mode,
     )
 
     holdout_preds = _fit_predict_window(
@@ -1008,9 +1232,12 @@ def run_step5(
         zone_cache,
         ramadan_strategy=ramadan_strategy,
         save_models_dir=save_models_dir,
+        loss_mode=loss_mode,
     )
     if save_models_dir is not None:
-        _verify_saved_models(save_models_dir, zone_cache, holdout_preds, horizons)
+        _verify_saved_models(
+            save_models_dir, zone_cache, holdout_preds, horizons, loss_mode=loss_mode
+        )
     assert not holdout_preds.isna().any().any(), "test_predictions có NaN!"
     expected_per_zm = 1440 * len(horizons)
     counts = holdout_preds.groupby(["zone", "model_id"]).size()
@@ -1084,10 +1311,10 @@ def run_step5(
         out_dir / "03_holdout_peak_and_bias.png",
         out_dir / "04_holdout_stress_test_3types.png",
     ]
-    _plot_holdout_overall_by_zone(by_zone_df, overall_df, png_paths[0])
-    _plot_holdout_mape_by_horizon(by_horizon_df, horizons, png_paths[1])
-    _plot_holdout_peak_and_bias(peak_df, horizons, png_paths[2])
-    _plot_holdout_stress_test(stress_df, png_paths[3])
+    _plot_holdout_overall_by_zone(by_zone_df, overall_df, png_paths[0], model_order=model_order)
+    _plot_holdout_mape_by_horizon(by_horizon_df, horizons, png_paths[1], model_order=model_order)
+    _plot_holdout_peak_and_bias(peak_df, horizons, png_paths[2], model_order=model_order)
+    _plot_holdout_stress_test(stress_df, png_paths[3], model_order=model_order)
 
     # Báo cáo tóm tắt
     summary_md = out_dir / "holdout_summary.md"
@@ -1120,7 +1347,15 @@ def run_step5(
     for p in expected_outputs:
         assert p.exists() and p.stat().st_size > 0, f"Thiếu hoặc rỗng file: {p}"
 
-    if ramadan_strategy != "S0_keep_all":
+    if loss_mode == "hybrid_l1":
+        milestones_df = _build_3milestones_comparison(
+            outputs_root, is_smoke, overall_df, by_zone_df, peak_df, stress_df
+        )
+        if milestones_df is not None:
+            m_path = out_dir / "holdout_3milestones_comparison.csv"
+            milestones_df.to_csv(m_path, index=False)
+            print(f"\nĐã xuất bảng đối chứng 3 mốc tiến hóa: {m_path}")
+    elif ramadan_strategy != "S0_keep_all":
         s0_dir = outputs_root / ("holdout_v3_smoke" if is_smoke else "holdout_v3")
         cmp_df = _build_s0_vs_strategy_comparison(
             s0_dir, ramadan_strategy, overall_df, by_zone_df, peak_df
@@ -1130,7 +1365,7 @@ def run_step5(
             cmp_df.to_csv(cmp_path, index=False)
             print(f"\nĐã xuất bảng đối chứng S0 vs {ramadan_strategy}: {cmp_path}")
 
-    print(f"\nHoàn tất Bước 5 [{ramadan_strategy}] trong {time.perf_counter() - t_start:.1f}s! Lưu tại: {out_dir}")
+    print(f"\nHoàn tất Bước 5 [{ramadan_strategy} | {loss_mode}] trong {time.perf_counter() - t_start:.1f}s! Lưu tại: {out_dir}")
     print("\n=== HOLDOUT TEST OVERALL ===")
     print(overall_df.to_string(index=False))
     return summary_md
@@ -1150,15 +1385,22 @@ def main() -> None:
         help="Chiến lược xử lý sự kiện Ramadan chỉ áp dụng trên tập Train.",
     )
     parser.add_argument(
+        "--loss-mode",
+        choices=LOSS_MODE_CHOICES,
+        default="l2",
+        help="Chế độ hàm mất mát ('l2' mặc định hoặc 'hybrid_l1' cho Ridge L2 + Tree L1).",
+    )
+    parser.add_argument(
         "--save-models",
         action="store_true",
-        help="Lưu 144 mô hình .joblib của ensemble_50_50 và kiểm chứng nạp lại (chỉ bản full).",
+        help="Lưu 144 mô hình .joblib và kiểm chứng nạp lại (chỉ bản full).",
     )
     args = parser.parse_args()
     run_step5(
         is_smoke=args.smoke,
         ramadan_strategy=args.ramadan_strategy,
         save_models=args.save_models,
+        loss_mode=args.loss_mode,
     )
 
 

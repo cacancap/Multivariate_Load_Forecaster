@@ -71,6 +71,9 @@ MODEL_META: dict[str, tuple[str, str]] = {
     "ens_l2": ("Ensemble 50/50", "L2 (MSE)"),
     "ens_l1_huber": ("Ensemble 50/50", "L1 + Huber"),
     "ens_huber": ("Ensemble 50/50", "Huber"),
+    "ens_hybrid_ridge_xgb_l1": ("Ensemble 50/50", "Hybrid (L2 + L1 XGB)"),
+    "ens_hybrid_ridge_hgb_l1": ("Ensemble 50/50", "Hybrid (L2 + L1 HGB)"),
+    "ens_hybrid_3way": ("Ensemble 50/50", "Hybrid 3-way (L2 + L1)"),
 }
 
 
@@ -280,6 +283,7 @@ def _run_cv_loss_ablation(
     cv_splits,
     horizons: tuple[int, ...],
     cache: dict[str, dict[int, dict[str, object]]],
+    with_hybrid: bool = False,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Chạy 4-fold CV (với Ramadan S2) cho 7 mô hình đơn + 3 ensemble + naive_24h."""
     pred_parts: list[pd.DataFrame] = []
@@ -363,6 +367,20 @@ def _run_cv_loss_ablation(
                 preds_map["ens_l2"] = 0.5 * preds_map["linear_l2_ridge"] + 0.5 * preds_map["xgb_l2_mse"]
                 preds_map["ens_l1_huber"] = 0.5 * preds_map["linear_huber"] + 0.5 * preds_map["xgb_l1_mae"]
                 preds_map["ens_huber"] = 0.5 * preds_map["linear_huber"] + 0.5 * preds_map["xgb_huber"]
+
+                # 6. 3 biến thể Hybrid-Loss (L2 Ridge + L1 Tree) khi bật --with-hybrid
+                if with_hybrid:
+                    preds_map["ens_hybrid_ridge_xgb_l1"] = (
+                        0.5 * preds_map["linear_l2_ridge"] + 0.5 * preds_map["xgb_l1_mae"]
+                    )
+                    preds_map["ens_hybrid_ridge_hgb_l1"] = (
+                        0.5 * preds_map["linear_l2_ridge"] + 0.5 * preds_map["hgb_l1_mae"]
+                    )
+                    preds_map["ens_hybrid_3way"] = (
+                        preds_map["linear_l2_ridge"]
+                        + preds_map["xgb_l1_mae"]
+                        + preds_map["hgb_l1_mae"]
+                    ) / 3.0
 
                 for model_id, y_pred in preds_map.items():
                     fold_frames.append(
@@ -544,6 +562,126 @@ def _plot_loss_ablation(
     plt.close(fig)
 
 
+def _plot_hybrid_ensemble(
+    ov_df: pd.DataFrame,
+    ps_df: pd.DataFrame,
+    horizons: tuple[int, ...],
+    out_path: Path,
+) -> None:
+    """Biểu đồ 3: Đối chứng 8 đại diện (naive_24h, 3 single top, ens_l2 và 3 biến thể Hybrid-Loss)."""
+    hybrid_order = [
+        "naive_24h",
+        "linear_l2_ridge",
+        "hgb_l1_mae",
+        "xgb_l1_mae",
+        "ens_l2",
+        "ens_hybrid_ridge_xgb_l1",
+        "ens_hybrid_ridge_hgb_l1",
+        "ens_hybrid_3way",
+    ]
+    colors = {
+        "naive_24h": "#555555",
+        "linear_l2_ridge": "#1f77b4",
+        "hgb_l1_mae": "#17becf",
+        "xgb_l1_mae": "#ff7f0e",
+        "ens_l2": "#9467bd",
+        "ens_hybrid_ridge_xgb_l1": "#2ca02c",
+        "ens_hybrid_ridge_hgb_l1": "#8c564b",
+        "ens_hybrid_3way": "#e377c2",
+    }
+    merged = ov_df.merge(
+        ps_df[
+            [
+                "model_id",
+                "peak_mae",
+                "stress_normal_mape",
+                "stress_type1_mape",
+                "stress_type2_mape",
+                "stress_type3a_mape",
+            ]
+        ],
+        on="model_id",
+        how="left",
+    ).set_index("model_id").reindex(hybrid_order)
+
+    use_peak = len(horizons) == 24 and not merged["peak_mae"].isna().all()
+    fig, axes = plt.subplots(2, 2, figsize=(15.5, 9.8))
+    x = np.arange(len(hybrid_order))
+    short_labels = [
+        "naive_24h",
+        "ridge_L2",
+        "hgb_L1",
+        "xgb_L1",
+        "ens_L2",
+        "hyb_R+XGB",
+        "hyb_R+HGB",
+        "hyb_3way",
+    ]
+    bar_colors = [colors[m] for m in hybrid_order]
+
+    # 3 panel đầu: MAPE%, RMSE, Peak MAE (hoặc MAE)
+    for ax, col, title, ylabel, fmt in (
+        (axes[0, 0], "mape_percent", "1. CV MAPE (%) — Overall Accuracy", "MAPE (%)", "{:.3f}%"),
+        (axes[0, 1], "rmse", "2. CV RMSE — Tail Error Control", "RMSE", "{:.1f}"),
+        (
+            axes[1, 0],
+            "peak_mae" if use_peak else "mae",
+            "3. CV 24h Peak MAE" if use_peak else "3. CV MAE (Smoke)",
+            "Peak MAE" if use_peak else "MAE",
+            "{:.1f}",
+        ),
+    ):
+        vals = merged[col].to_numpy(dtype=float)
+        bars = ax.bar(x, vals, width=0.62, color=bar_colors, alpha=0.88)
+        for bar, v in zip(bars, vals):
+            ax.text(
+                bar.get_x() + bar.get_width() / 2,
+                v + float(np.nanmax(vals)) * 0.015,
+                fmt.format(v),
+                ha="center",
+                va="bottom",
+                fontsize=7.8,
+                rotation=20,
+            )
+        ax.set_xticks(x)
+        ax.set_xticklabels(short_labels, rotation=20, ha="right", fontsize=8.5, fontweight="bold")
+        ax.set_ylabel(ylabel)
+        ax.set_ylim(0, float(np.nanmax(vals)) * 1.18)
+        ax.set_title(title, fontsize=10.5, fontweight="bold")
+        ax.grid(axis="y", alpha=0.25)
+
+    # Panel 4: Stress-test MAPE (Normal, Type 1, Type 2, Type 3a)
+    ax_s = axes[1, 1]
+    stress_cols = [
+        ("stress_normal_mape", "Normal"),
+        ("stress_type1_mape", "Type 1 (>8%)"),
+        ("stress_type2_mape", "Type 2 (Double)"),
+        ("stress_type3a_mape", "Type 3a (Ramp Q95)"),
+    ]
+    sx = np.arange(len(stress_cols))
+    s_width = 0.095
+    for idx, (mid, slabel) in enumerate(zip(hybrid_order, short_labels)):
+        s_vals = [float(merged.loc[mid, c]) for c, _ in stress_cols]
+        offset = (idx - (len(hybrid_order) - 1) / 2.0) * s_width
+        ax_s.bar(sx + offset, s_vals, s_width, label=slabel, color=colors[mid], alpha=0.88)
+
+    ax_s.set_xticks(sx)
+    ax_s.set_xticklabels([lbl for _, lbl in stress_cols], fontsize=9, fontweight="bold")
+    ax_s.set_ylabel("CV MAPE (%)")
+    ax_s.set_title("4. Stress-Test Scenarios (4-Fold CV, Train-Only Quantiles)", fontsize=10.5, fontweight="bold")
+    ax_s.grid(axis="y", alpha=0.25)
+    ax_s.legend(ncol=2, fontsize=7.5)
+
+    fig.suptitle(
+        "Hybrid-Loss Ensemble (L2 + L1) vs Pure L2 & Single L1 Models (4-Fold CV, Ramadan S2)",
+        fontsize=12.5,
+        fontweight="bold",
+    )
+    plt.tight_layout()
+    plt.savefig(out_path, dpi=150)
+    plt.close(fig)
+
+
 def _build_summary_md(
     fit_df: pd.DataFrame,
     ov_df: pd.DataFrame,
@@ -619,12 +757,16 @@ def _build_summary_md(
     return "\n".join(lines) + "\n"
 
 
-def run_step4c(is_smoke: bool = False) -> Path:
+def run_step4c(is_smoke: bool = False, with_hybrid: bool = False) -> Path:
     """Chạy kiểm định phân phối + Loss Function Ablation trên 4-fold CV."""
     t_start = time.perf_counter()
     horizons = SMOKE_HORIZONS if is_smoke else FULL_HORIZONS
     outputs_root = ROOT_DIR / "tetouan_3zones" / "outputs"
-    out_dir = outputs_root / ("loss_ablation_cv_smoke" if is_smoke else "loss_ablation_cv")
+    if with_hybrid:
+        folder = "loss_ablation_cv_hybrid_smoke" if is_smoke else "loss_ablation_cv_hybrid"
+    else:
+        folder = "loss_ablation_cv_smoke" if is_smoke else "loss_ablation_cv"
+    out_dir = outputs_root / folder
     out_dir.mkdir(parents=True, exist_ok=True)
 
     df_hourly = pd.read_parquet(outputs_root / "hourly_clean.parquet")
@@ -643,17 +785,13 @@ def run_step4c(is_smoke: bool = False) -> Path:
 
     print("\n=== PHẦN 2: Loss Ablation 4-fold CV (L2 vs L1 vs Huber, Ramadan S2) ===", flush=True)
     cache = _prepare_v3_cache(df_hourly, horizons)
-    preds_all, masked_all = _run_cv_loss_ablation(df_hourly, cv_splits, horizons, cache)
+    preds_all, masked_all = _run_cv_loss_ablation(
+        df_hourly, cv_splits, horizons, cache, with_hybrid=with_hybrid
+    )
 
     ov_df, z_df = _summarize_overall_and_zone(preds_all, out_dir)
     ps_df = _summarize_peak_and_stress(preds_all, masked_all, horizons, out_dir)
     _plot_loss_ablation(ov_df, ps_df, horizons, out_dir / "02_loss_ablation_l2_vs_l1_vs_huber.png")
-
-    summary_md = out_dir / "loss_ablation_summary.md"
-    summary_md.write_text(
-        _build_summary_md(fit_df, ov_df, z_df, ps_df, horizons, is_smoke=is_smoke),
-        encoding="utf-8",
-    )
 
     expected = [
         out_dir / "laplace_vs_gaussian_fit.csv",
@@ -662,8 +800,19 @@ def run_step4c(is_smoke: bool = False) -> Path:
         out_dir / "loss_ablation_by_zone.csv",
         out_dir / "loss_ablation_peak_and_stress.csv",
         out_dir / "02_loss_ablation_l2_vs_l1_vs_huber.png",
-        summary_md,
     ]
+    if with_hybrid:
+        hybrid_png = out_dir / "03_hybrid_loss_ensemble_cv.png"
+        _plot_hybrid_ensemble(ov_df, ps_df, horizons, hybrid_png)
+        expected.append(hybrid_png)
+
+    summary_md = out_dir / "loss_ablation_summary.md"
+    summary_md.write_text(
+        _build_summary_md(fit_df, ov_df, z_df, ps_df, horizons, is_smoke=is_smoke),
+        encoding="utf-8",
+    )
+    expected.append(summary_md)
+
     for p in expected:
         assert p.exists() and p.stat().st_size > 0, f"Thiếu hoặc rỗng file: {p}"
 
@@ -678,10 +827,15 @@ def main() -> None:
     parser.add_argument(
         "--smoke",
         action="store_true",
-        help="Chạy nhanh 4 horizons (1, 6, 12, 24) tại outputs/loss_ablation_cv_smoke/",
+        help="Chạy nhanh 4 horizons (1, 6, 12, 24) tại thư mục _smoke/",
+    )
+    parser.add_argument(
+        "--with-hybrid",
+        action="store_true",
+        help="Thêm 3 biến thể Hybrid-Loss Ensemble (L2 + L1) và xuất ra loss_ablation_cv_hybrid/",
     )
     args = parser.parse_args()
-    run_step4c(is_smoke=args.smoke)
+    run_step4c(is_smoke=args.smoke, with_hybrid=args.with_hybrid)
 
 
 if __name__ == "__main__":
