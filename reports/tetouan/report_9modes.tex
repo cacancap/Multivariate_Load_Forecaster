@@ -349,7 +349,7 @@ Fold 3 (Val) & \texttt{01/01 00:00} $\to$ \texttt{20/09 03:00} & 6.292 & 6.124 &
 
 \begin{enumerate}
 \setcounter{enumi}{3}
-\item \textbf{Bước nhảy chế độ Chủ nhật $\to$ Thứ 2 \& hiện tượng Ramadan:} Tại cửa sổ 26/03 12:00, phụ tải tăng +12.280 trong khung 18h$\to$19h, nhưng \texttt{day\_prior} sai nặng nhất vào \textbf{08:00 sáng Thứ 2 (27/03)} vì bê mức tải thấp sáng Chủ nhật áp sang Thứ 2 (lệch 6.177). Ngoài ra, trong tháng Ramadan (27/05--26/06), phụ tải 0--3h sáng tăng 27--55\% và nằm trọn trong tập phát triển: nhóm quyết định \textbf{không gắn cờ \texttt{is\_ramadan}} (vì sự kiện chỉ xuất hiện một lần trong tập train nên cờ đó không thể tổng quát hóa sang cuối năm), đồng thời \textbf{giữ nguyên toàn bộ dữ liệu gốc khi huấn luyện} (không xóa hay lọc bỏ) để bảo toàn sự kiện thực tế, trong khi khung học phần dư $\Delta y_{T+h}$ tự hấp thụ phần lớn độ dịch chuyển nền kéo dài nhiều ngày liên tiếp.
+\item \textbf{Bước nhảy chế độ Chủ nhật $\to$ Thứ 2 \& hiện tượng Ramadan:} Tại cửa sổ 26/03 12:00, phụ tải tăng +12.280 trong khung 18h$\to$19h, nhưng \texttt{day\_prior} sai nặng nhất vào \textbf{08:00 sáng Thứ 2 (27/03)} vì bê mức tải thấp sáng Chủ nhật áp sang Thứ 2 (lệch 6.177). Ngoài ra, trong tháng Ramadan (27/05--26/06), phụ tải Zone 1 lúc 0--3h sáng cao hơn 27--55\% so với phần còn lại của tập phát triển. Hiện tượng này được phân tích riêng ở Mục 3.3.
 \end{enumerate}
 
 \subsection{Phát hiện dấu hiệu bất thường cảm biến và đề xuất loại bỏ thuộc tính rủi ro}
@@ -432,6 +432,52 @@ $|r|$ riêng phần lớn nhất với $\Delta y$: \texttt{load\_max24h} & 0,07 
 \end{table}
 
 Mức tải nền đổi mạnh theo mùa, nhưng \texttt{load\_now} và các biến trễ cũng đổi tương tự, nên riêng điều này chưa đủ để bỏ hai biến. Tương quan cao giữa hai biến chỉ cho phép bỏ \textit{một} trong hai. Lý do chính là khi đã có 7 biến tải, mỗi biến này giải thích thêm không quá khoảng 0,7\% phương sai còn lại của $\Delta y$ ($|r| \le 0{,}08$). Phép đo này chỉ xét quan hệ tuyến tính, nên quyết định cuối cùng dựa trên thực nghiệm ablation trên 3 fold Validation ở Mục 5.
+
+\subsection{Phân tích riêng tháng Ramadan}
+
+Ramadan 2017 (27/05--26/06) làm đổi nhịp sinh hoạt ban đêm và nằm trọn trong tập phát triển. Để thấy sự đổi \textit{nhịp} mà không bị mức tải theo mùa che lấp, nhóm dùng tỉ số tải trung bình 0--3h chia cho tải trung bình 13--16h.
+
+\SafeFigureN{eda/eda_ramadan.png}{\textbf{Hình 4c:} Tỉ số tải đêm (0--3h) trên tải chiều (13--16h) theo ngày, tập phát triển.}{reports/tetouan/eda/eda_ramadan.png}
+
+Ngoài Ramadan, tỉ số của Zone 1 và Zone 2 chủ yếu nằm trong khoảng 0,7--0,9, của Zone 3 khoảng 0,9--1,0. Trong Ramadan, cả ba vùng hầu như ngày nào cũng trên 1, tức là rạng sáng dùng điện nhiều hơn đầu giờ chiều. Tỉ số nhảy lên ngày 27/05 và rơi xuống ngày 27/06. Hai gai ngược chiều của Zone 1 và Zone 2 quanh 20/04 trùng với đoạn chuyển tải đã gắn cờ R7.
+
+\begin{table}[H]
+\centering
+\caption*{\textbf{Bảng E4:} Tỉ số tải 0--3h trên tải 13--16h theo giai đoạn}
+\begingroup\footnotesize\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{L{6.4cm} C{2.0cm} C{2.0cm} C{2.0cm}}
+\toprule
+\textbf{Giai đoạn} & \textbf{Zone 1} & \textbf{Zone 2} & \textbf{Zone 3} \\
+\midrule
+30 ngày trước (27/04--26/05) & 0,79 & 0,76 & 0,92 \\
+\textbf{Ramadan (27/05--26/06)} & \textbf{1,12} & \textbf{1,10} & \textbf{1,29} \\
+30 ngày sau (28/06--27/07) & 0,84 & 0,84 & 0,95 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+Chỉ so mức tải với một phía sẽ dễ kết luận quá. Tải 0--3h trong Ramadan cao hơn 30 ngày trước 46\% / 42\% / 48\% (Zone 1 / 2 / 3), nhưng so với 30 ngày sau chỉ còn $+22$\% / $+8$\% / $-10$\% vì giai đoạn sau đã vào hè. Tỉ số ở Bảng E4 loại được mức tải nền nên cả hai phía đều cho cùng một kết luận.
+
+\begin{table}[H]
+\centering
+\caption*{\textbf{Bảng E5:} MAPE (\%) của cách chép tải cùng giờ hôm trước (\texttt{day\_prior}) theo nhóm ngày, Zone 1 / Zone 2 / Zone 3}
+\begingroup\footnotesize\setlength{\tabcolsep}{5pt}\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{L{5.6cm} R{1.4cm} C{3.6cm} C{3.6cm}}
+\toprule
+\textbf{Nhóm ngày} & \textbf{Số ngày} & \textbf{Mọi giờ} & \textbf{Giờ 0--3h} \\
+\midrule
+Hai ngày chuyển pha (27/05, 27/06) & 2 & 11,5 / 12,0 / 11,4 & 25,5 / 20,1 / 21,6 \\
+Các ngày Ramadan còn lại (28/05--26/06) & 30 & 4,5 / 7,1 / 3,2 & 2,1 / 3,6 / 1,7 \\
+Ngoài Ramadan & 258 & 4,2 / 6,5 / 3,7 & 2,5 / 3,4 / 3,4 \\
+\bottomrule
+\end{tabular}
+\endgroup
+\end{table}
+
+Sai số của \texttt{day\_prior} chính là độ lớn tương đối của phần dư $\Delta y_{T+h} = y_{T+h} - y_{T+h-24}$. Bảng E5 cho thấy bên trong Ramadan, phần dư có cỡ tương đương ngày thường: tải đêm tuy cao nhưng hôm nay vẫn giống hôm qua. Chỉ hai ngày chuyển pha lệch lớn, riêng khung 0--3h gấp khoảng 6--10 lần ngày ngoài Ramadan.
+
+\textbf{Quyết định:} \textbf{không gắn cờ \texttt{is\_ramadan}} vì sự kiện chỉ xuất hiện một lần, không có lần thứ hai để kiểm chứng cờ này; và \textbf{giữ nguyên toàn bộ dữ liệu khi huấn luyện}. Phương án loại riêng hai ngày chuyển pha khỏi tập huấn luyện chưa được thử. Các bảng trên mô tả dữ liệu, không phải kết quả của mô hình: cả ba fold Validation (27/07--19/10) và tập Test (19/10--30/12) đều không chứa Ramadan.
 
 \section{\texorpdfstring{Thiết kế đặc trưng và mô hình hóa (9 cấu hình = 3 mô hình $\times$ 3 chế độ)}{Thiết kế đặc trưng và mô hình hóa (9 cấu hình = 3 mô hình x 3 chế độ)}}
 
@@ -989,6 +1035,7 @@ Hệ thống đã qua kiểm định bất biến tương lai (\texttt{future\_m
 \item \textbf{Dữ liệu chỉ kéo dài 1 năm (2017):} Mỗi mùa chỉ xuất hiện 1 lần, không thể học chu kỳ năm an toàn và buộc phải loại bỏ \texttt{year\_sin/cos} cũng như các biến mức tải nền \texttt{load\_mean24h/max24h} ở chế độ phần dư.
 \item \textbf{Thiếu dự báo thời tiết tương lai (NWP):} Chỉ dùng thời tiết tại $T-1\text{h}$ cho cả 24 bước khiến biến khí tượng mất tín hiệu biến thiên ở các bước xa $h=12..24$.
 \item \textbf{Zone 2 còn thiên lệch thiếu nhẹ ở đỉnh:} Dù đã cải thiện rất mạnh so với CĐ1, tỉ lệ dự báo thiếu tại đỉnh 24h ở Zone 2 vẫn còn 68,4\%--82,5\%.
+\item \textbf{Chưa đánh giá được trong Ramadan:} Ramadan 2017 chỉ nằm trong tập huấn luyện; không fold Validation nào và cả tập Test cũng không chứa giai đoạn này, nên chưa biết mô hình dự báo trong Ramadan tốt hay xấu, nhất là ở hai ngày chuyển pha.
 \end{itemize}
 
 \subsection{Hướng phát triển}
