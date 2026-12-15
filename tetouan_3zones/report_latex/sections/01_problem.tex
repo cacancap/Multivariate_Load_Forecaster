@@ -2,7 +2,7 @@
 % ==============================================================================
 % 01_problem.tex - Chuong 1: Bai toan, Muc tieu & Rang buoc nhan qua
 % ==============================================================================
-\chapter{Bài toán, Mục tiêu và Ràng buộc nhân quả}
+\chapter{Giới thiệu bài toán}
 \label{chap:problem}
 
 \section{Bối cảnh vận hành}
@@ -23,7 +23,7 @@ Tại mỗi mốc giờ tròn phát hành (\textit{origin time}) $T$, hệ thố
 Toàn bộ đặc trưng đầu vào và phép chuẩn hóa tuân thủ nghiêm ngặt 3 ràng buộc nhân quả:
 \begin{enumerate}
   \item \textbf{Ràng buộc phụ tải:} Tại thời điểm phát hành $T$, chỉ được phép sử dụng các giá trị phụ tải tại $t \le T$ (bao gồm $y_T$, $y_{T-1}$, $y_{T+h-24}$, $y_{T+h-168}$ vì với $h \le 24$ ta luôn có $T+h-24 \le T$).
-  \item \textbf{Ràng buộc thời tiết trễ quan sát:} Toàn bộ biến khí tượng (\texttt{temp}, \texttt{humidity}, \texttt{wind\_speed}, \texttt{gen\_diffuse\_flows}, \texttt{diffuse\_flows}) đều áp dụng độ trễ quan sát $\le T$ (trong chuỗi đặc trưng giữ trễ an toàn từ $T-1\text{h}$ hoặc $T$), \textbf{tuyệt đối không sử dụng dự báo thời tiết tương lai (NWP)} tại $T+h$.
+  \item \textbf{Ràng buộc thời tiết trễ quan sát:} Toàn bộ biến khí tượng (\texttt{temp}, \texttt{humidity}, \texttt{wind\_speed}, \texttt{gen\_diffuse\_flows}, \texttt{diffuse\_flows}) đều áp dụng độ trễ quan sát $\le T$ (trong chuỗi đặc trưng giữ trễ an toàn từ $T-1\text{h}$ hoặc $T$), tuyệt đối không sử dụng dự báo thời tiết tương lai tại $T+h$.
   \item \textbf{Không nội suy nhãn và không rò rỉ thống kê:} Không nội suy nhân tạo nhãn thiếu; mọi scaler (\texttt{StandardScaler}), mã hóa (\texttt{OneHotEncoder}) và ngưỡng phân vị ($Q_{95}$, $Q_{90}$) chỉ được tính/fit trên tập Train của từng fold.
 \end{enumerate}
 
@@ -34,19 +34,11 @@ Từ chuỗi gốc tần suất 10 phút (\texttt{52.416} mẫu), hệ thống g
 \]
 và lọc chỉ giữ các khung giờ có đủ trọn vẹn \texttt{6/6} mẫu 10 phút. Kết quả thu được chính xác \textbf{8.735 giờ liên tục} từ \texttt{2017-01-01 01:00:00} đến \texttt{2017-12-30 23:00:00} (\texttt{diff == 1h} 100\%, 0 \texttt{NaN}). Cách gắn nhãn này định nghĩa giá trị tại \texttt{14:00} là trung bình của 6 mốc \texttt{13:10, 13:20, 13:30, 13:40, 13:50, 14:00} -- hoàn toàn thuộc quá khứ và thời điểm \texttt{14:00}, bảo toàn độ tươi dữ liệu tại \texttt{HH:00} mà không nhìn trộm bất kỳ mẫu \texttt{14:10..14:50} nào của tương lai.
 
-\NoteBox[Đối chiếu phương pháp luận: Tổng hợp \texttt{mean} 6 mẫu (\texttt{closed='right', label='right'}) vs Lấy mẫu tức thời \texttt{HH:00}]{%
-  Trong quá trình khảo nghiệm tiền đề của nhóm, tồn tại hai quy ước rời rạc hóa chuỗi 10 phút về lưới 1 giờ: (1) lấy điểm tức thời tại đúng \texttt{HH:00} (cho \texttt{8.736} giờ), và (2) lấy trung bình cộng \texttt{mean} 6 mẫu kết thúc tại \texttt{HH:00} (\texttt{closed='right', label='right'}, cho \texttt{8.735} giờ). Mỗi lựa chọn mang đặc tính vật lý riêng:
-  \begin{itemize}
-    \item \textbf{Lấy điểm tức thời \texttt{HH:00}:} Bảo toàn biên độ đỉnh tức thời (\textit{instantaneous peak}) tại một khoảnh khắc 10 phút, nhưng nhạy với nhiễu đo đơn điểm hoặc dao động ngẫu nhiên trong một chu kỳ 10 phút.
-    \item \textbf{Tổng hợp \texttt{mean} 6 mẫu (\texttt{closed='right', label='right'}):} Triệt tiêu nhiễu ngẫu nhiên ở thang 10 phút, phản ánh đúng \textbf{điện năng tiêu thụ trung bình trong suốt giờ} (phù hợp bài toán lập lịch nguồn và thị trường điện theo giờ), đồng thời vẫn bảo toàn tính nhân quả nghiêm ngặt tại mốc \texttt{HH:00}. Do hiệu ứng làm mượt nhẹ 6 mẫu, biên độ cực đại giờ cao điểm và giờ đỉnh trung bình có thể dịch nhẹ so với điểm tức thời (\texttt{21h} thay vì \texttt{20h}).
-  \end{itemize}
-  Để đảm bảo tính nhất quán tuyệt đối trong so sánh khoa học, \textbf{toàn bộ báo cáo này thống nhất sử dụng luồng \texttt{mean} (8.735 giờ) làm chuẩn duy nhất} và \textbf{không trộn lẫn bất kỳ con số Validation/Test nào từ luồng tức thời \texttt{HH:00}}.
-}
-
-\section{Bốn câu hỏi nghiên cứu trọng tâm}
-\begin{enumerate}
-  \item Vì sao các mô hình chuẩn (\texttt{Ridge}, \texttt{Random Forest}, \texttt{HistGBM}) học trực tiếp mức tải tuyệt đối từ đặc trưng tại gốc phát hành $T$ lại không vượt qua được mô hình ngây thơ theo chu kỳ ngày (\texttt{naive\_24h}), và việc chuyển sang học phần dư $\Delta y_{24\text{h}}$ kết hợp đặc trưng chuyên biệt theo từng họ mô hình khắc phục nút thắt đó như thế nào?
-  \item Trước hiện tượng dịch chuyển nhịp sinh học ban đêm trong tháng \textbf{Ramadan 2017}, chiến lược xử lý nào trên tập huấn luyện mang lại khả năng tổng quát hóa tốt nhất: giữ nguyên toàn bộ, loại bỏ cả tháng Ramadan, gắn biến giả, hay chỉ cách ly các ngày biên chuyển pha?
-  \item Phân phối của chuỗi phần dư $\Delta y_{24\text{h}}$ tuân theo quy luật chuẩn Gaussian hay phân phối đuôi nhọn \textbf{Laplace}? Khi phối hợp hồi quy tuyến tính dùng mất mát bình phương ($L_2$) với cây tăng cường dùng mất mát tuyệt đối ($L_1$/MAE), liệu mô hình lai có dung hòa được độ nhạy vùng đỉnh/ngày thường với khả năng chống sốc chuyển pha hay không?
-  \item Khi đánh giá độc lập trên \textbf{60 ngày cuối năm hoàn toàn khóa kín} (cả về sai số bình quân, giờ đỉnh 24h lẫn 5 kịch bản biến động mạnh \textit{Stress-test}), từng lớp cải tiến nêu trên đóng góp mức giảm sai số thực tế là bao nhiêu so với đối chứng \texttt{naive\_24h}?
-\end{enumerate}
+% \NoteBox[Đối chiếu phương pháp luận: Tổng hợp \texttt{mean} 6 mẫu (\texttt{closed='right', label='right'}) vs Lấy mẫu tức thời \texttt{HH:00}]{%
+%   Trong quá trình khảo nghiệm tiền đề của nhóm, tồn tại hai quy ước rời rạc hóa chuỗi 10 phút về lưới 1 giờ: (1) lấy điểm tức thời tại đúng \texttt{HH:00} (cho \texttt{8.736} giờ), và (2) lấy trung bình cộng \texttt{mean} 6 mẫu kết thúc tại \texttt{HH:00} (\texttt{closed='right', label='right'}, cho \texttt{8.735} giờ). Mỗi lựa chọn mang đặc tính vật lý riêng:
+%   \begin{itemize}
+%     \item \textbf{Lấy điểm tức thời \texttt{HH:00}:} Bảo toàn biên độ đỉnh tức thời (\textit{instantaneous peak}) tại một khoảnh khắc 10 phút, nhưng nhạy với nhiễu đo đơn điểm hoặc dao động ngẫu nhiên trong một chu kỳ 10 phút.
+%     \item \textbf{Tổng hợp \texttt{mean} 6 mẫu (\texttt{closed='right', label='right'}):} Triệt tiêu nhiễu ngẫu nhiên ở thang 10 phút, phản ánh đúng \textbf{điện năng tiêu thụ trung bình trong suốt giờ} (phù hợp bài toán lập lịch nguồn và thị trường điện theo giờ), đồng thời vẫn bảo toàn tính nhân quả nghiêm ngặt tại mốc \texttt{HH:00}. Do hiệu ứng làm mượt nhẹ 6 mẫu, biên độ cực đại giờ cao điểm và giờ đỉnh trung bình có thể dịch nhẹ so với điểm tức thời (\texttt{21h} thay vì \texttt{20h}).
+%   \end{itemize}
+%   Để đảm bảo tính nhất quán tuyệt đối trong so sánh khoa học, \textbf{toàn bộ báo cáo này thống nhất sử dụng luồng \texttt{mean} (8.735 giờ) làm chuẩn duy nhất} và \textbf{không trộn lẫn bất kỳ con số Validation/Test nào từ luồng tức thời \texttt{HH:00}}.
+% }

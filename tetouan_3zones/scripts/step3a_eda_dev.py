@@ -108,9 +108,8 @@ def _plot_01_hourly_zones(df_dev: pd.DataFrame, scope_txt: str, out_dir: Path) -
     ax.set(
         xlabel="Giờ trong ngày (00:00 – 23:00)",
         ylabel="Phụ tải trung bình giờ (kW)",
-        title="Hình EDA 1: Đường phụ tải điển hình 24h theo 3 Zone (Trung bình & IQR)",
+        title="Phụ tải trung bình 24 giờ theo 3 Zone (Mean & IQR)",
     )
-    fig.suptitle(scope_txt, fontsize=9, color="#4b5563")
     ax.grid(axis="y", alpha=0.25)
     ax.legend(frameon=False, fontsize=8.5, loc="upper left")
     fig.savefig(out_dir / "01_eda_hourly_zones.png", dpi=180)
@@ -179,8 +178,9 @@ def _plot_02_weekday_weekend(df_dev: pd.DataFrame, scope_txt: str, out_dir: Path
 
     axes[0].set_ylabel("Phụ tải trung bình (kW)")
     fig.suptitle(
-        f"Hình EDA 2: Tách biệt Ngày thường vs Thứ 7 vs Chủ nhật trên 3 Zone\n{scope_txt}",
-        fontsize=10.5,
+        "So sánh phụ tải Ngày thường, Thứ 7 và Chủ nhật",
+        fontsize=11,
+        fontweight="bold",
     )
     fig.savefig(out_dir / "02_eda_weekday_weekend.png", dpi=180)
     plt.close(fig)
@@ -221,8 +221,9 @@ def _plot_03_temp_load(df_dev: pd.DataFrame, scope_txt: str, out_dir: Path) -> d
 
     axes[0].set_ylabel("Phụ tải Zone 1 (kW)")
     fig.suptitle(
-        f"Hình EDA 3: Quan hệ phi tuyến Nhiệt độ – Phụ tải Zone 1 tại 04:00, 14:00 và 20:00\n{scope_txt}",
-        fontsize=10.5,
+        "Quan hệ Nhiệt độ – Phụ tải Zone 1 tại 04:00, 14:00 và 20:00",
+        fontsize=11,
+        fontweight="bold",
     )
     fig.savefig(out_dir / "03_eda_temp_load.png", dpi=180)
     plt.close(fig)
@@ -298,9 +299,8 @@ def _plot_04_ramp_window(df_dev: pd.DataFrame, scope_txt: str, out_dir: Path) ->
     ax.set(
         xlabel="Thời điểm",
         ylabel="Phụ tải Zone 1 (kW)",
-        title=f"Hình EDA 4: Cửa sổ 24h bước tăng tải 1h lớn nhất & cú chuyển pha Chủ nhật → Thứ 2 ({win_start:%d/%m %H:%M} – {win_end:%d/%m %H:%M})",
+        title=f"Cửa sổ 24 giờ quanh bước tăng 1h lớn nhất Zone 1 ({win_start:%d/%m} – {win_end:%d/%m})",
     )
-    fig.suptitle(scope_txt, fontsize=9, color="#4b5563")
     ax.grid(alpha=0.25)
     ax.legend(frameon=False, fontsize=8.2, loc="upper left")
     fig.savefig(out_dir / "04_eda_ramp_window.png", dpi=180)

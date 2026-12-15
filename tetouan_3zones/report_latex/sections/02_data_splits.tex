@@ -2,24 +2,24 @@
 % ==============================================================================
 % 02_data_splits.tex - Chuong 2: Du lieu, Kiem toan R1-R7 & Chia tap
 % ==============================================================================
-\chapter{Dữ liệu, Kiểm toán \texttt{R1--R7} và Chia tập Chuỗi thời gian}
+\chapter{Tiền xử lý dữ liệu}
 \label{chap:data}
 
 \section{Nguồn dữ liệu và khảo sát nguồn Việt Nam}
-Nghiên cứu sử dụng bộ dữ liệu \textbf{Power Consumption of Tetouan City} từ kho UCI Machine Learning Repository (ID 849; Salam \& El Hibaoui, 2018; giấy phép CC BY 4.0; SHA-256 tệp nguồn: \texttt{3c4bf684161180937043a9fb65701a83d44b740b0d42f0492b6e7aec57ddbbfe}).
+Nghiên cứu sử dụng bộ dữ liệu \textbf{Power Consumption of Tetouan City} từ kho UCI Machine Learning Repository (ID 849; Salam \& El Hibaoui, 2018; giấy phép CC BY 4.0).
 
 \begin{itemize}
   \item \textbf{Phạm vi:} 3 lưới phân phối của thành phố Tetouan (Maroc) gồm \texttt{Zone 1} (trạm Quads), \texttt{Zone 2} (trạm Smir) và \texttt{Zone 3} (trạm Boussafou), đo bằng \textbf{kW}.
-  \item \textbf{Chuỗi gốc:} \texttt{52.416} bản ghi 10 phút từ \texttt{2017-01-01 00:00} đến \texttt{2017-12-30 23:50}.
+  \item \textbf{Chuỗi gốc:} \texttt{52,416} bản ghi 10 phút từ \texttt{2017-01-01 00:00} đến \texttt{2017-12-30 23:50}.
   \item \textbf{Khảo sát nguồn dữ liệu Việt Nam:} Nhóm đã kiểm tra khả năng khai thác dữ liệu tại Hà Nội và TP.HCM; dữ liệu khí tượng theo giờ (Open-Meteo ERA5, Meteostat) sẵn có và khớp \texttt{168/168} giờ thử nghiệm, tuy nhiên chưa có chuỗi phụ tải điện theo giờ cấp thành phố nào tại Việt Nam được công bố mở kèm tệp tải xuống hợp lệ (NSMO chỉ cung cấp dashboard tổng hợp ngày, HANOI-Res không có cột điện năng). Do đó Tetouan là lựa chọn chuẩn mực để bảo đảm minh bạch và tái lập hoàn toàn.
 \end{itemize}
 
 \section{Kiểm toán chất lượng \texttt{R1--R7} và sửa lỗi định dạng nguồn}
-Khi xây dựng bộ nạp \texttt{tetouan\_3zones/src/data.py}, quá trình kiểm tra schema CSV gốc phát hiện một bẫy định dạng thực tế: cột tiêu thụ của Zone 2 và Zone 3 trong file UCI chứa \textbf{2 dấu cách liên tiếp} (\texttt{Zone 2\ \ Power Consumption} và \texttt{Zone 3\ \ Power Consumption}), dễ gây lỗi \texttt{KeyError} nếu chuẩn hóa tên cột thiếu cẩn trọng. Bộ nạp ánh xạ chuẩn hóa 8 cột về \texttt{temp}, \texttt{humidity}, \texttt{wind\_speed}, \texttt{gen\_diffuse\_flows}, \texttt{diffuse\_flows}, \texttt{zone\_1}, \texttt{zone\_2}, \texttt{zone\_3}, sau đó chạy bộ kiểm toán \texttt{R1--R7} (Bảng~\ref{tab:r1_r7}).
+Trước khi tổng hợp về lưới 1 giờ, quá trình đọc tệp CSV gốc phát hiện lỗi định dạng khoảng trắng kép tại hai cột công suất (\texttt{Zone 2  Power Consumption} và \texttt{Zone 3  Power Consumption}). Toàn bộ 8 cột dữ liệu được chuẩn hóa tên biến (\texttt{temp}, \texttt{humidity}, \texttt{wind\_speed}, \texttt{gen\_diffuse\_flows}, \texttt{diffuse\_flows}, \texttt{zone\_1}, \texttt{zone\_2}, \texttt{zone\_3}) và đi qua 7 quy tắc kiểm toán chất lượng \texttt{R1--R7} (Bảng~\ref{tab:r1_r7}).
 
 \begin{table}[H]
   \centering
-  \caption{Quy tắc kiểm toán chất lượng dữ liệu \texttt{R1--R7} trên lưới 10 phút ($N = 52.416$).}
+  \caption{Quy tắc kiểm toán chất lượng dữ liệu \texttt{R1--R7} trên lưới 10 phút ($N = 52,416$).}
   \label{tab:r1_r7}
   \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{c l l r}
@@ -45,7 +45,7 @@ Khi xây dựng bộ nạp \texttt{tetouan\_3zones/src/data.py}, quá trình ki�
 
 \begin{table}[H]
   \centering
-  \caption{Thống kê mô tả lưới giờ chuẩn \texttt{mean} (8.735 giờ từ \texttt{2017-01-01 01:00} đến \texttt{2017-12-30 23:00}, nguồn: \texttt{outputs/eda\_dev/eda\_dev\_metrics.json}).}
+  \caption{Thống kê mô tả lưới giờ chuẩn \texttt{mean} (8,735 giờ từ \texttt{2017-01-01 01:00} đến \texttt{2017-12-30 23:00}).}
   \label{tab:desc_stats}
   \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{l l r r r r r r r}
@@ -66,12 +66,12 @@ Khi xây dựng bộ nạp \texttt{tetouan\_3zones/src/data.py}, quá trình ki�
   \par\vspace{4pt}\footnotesize\textit{$^*$ \texttt{wind\_speed} mang dị thường 2 bậc nhảy vọt giữa $< 0.5$ và $> 4.0$, được phân tích chi tiết ở Mục~\ref{sec:eda_rules}.}
 \end{table}
 
-\section{Chia tập Chuỗi thời gian chống rò rỉ (Expanding Window CV + Holdout Test)}
-Vì chuỗi phụ tải có tự tương quan rất cao (ACF \texttt{1h} từ \texttt{0.918} đến \texttt{0.950}), việc chia ngẫu nhiên sẽ gây rò rỉ tương lai trực tiếp. Hệ thống áp dụng kiến trúc chia tập một chiều tại \texttt{tetouan\_3zones/src/splits.py} với ràng buộc cứng \textbf{\texttt{gap = 25h}}: vì mỗi origin \texttt{train\_end} kéo theo nhãn xa nhất ở \texttt{train\_end + 24h}, nên khoảng cách tối thiểu 25h giữa \texttt{train\_end} và \texttt{val\_start} bảo đảm tập Train và tập Eval không giao nhau trên bất kỳ giờ đích nào (Bảng~\ref{tab:splits}).
+\section{Chia tập chuỗi thời gian chống rò rỉ}
+Vì chuỗi phụ tải có tự tương quan rất cao (ACF \texttt{1h} từ \texttt{0.918} đến \texttt{0.950}), việc chia ngẫu nhiên sẽ gây rò rỉ tương lai trực tiếp. Hệ thống áp dụng kiến trúc chia tập một chiều với ràng buộc cứng \textbf{\texttt{gap = 25h}}: vì mỗi origin \texttt{train\_end} kéo theo nhãn xa nhất ở \texttt{train\_end + 24h}, nên khoảng cách tối thiểu 25h giữa \texttt{train\_end} và \texttt{val\_start} bảo đảm tập Train và tập Eval không giao nhau trên bất kỳ giờ đích nào (Bảng~\ref{tab:splits}).
 
 \begin{table}[H]
   \centering
-  \caption{Ranh giới chính xác của 4 fold Expanding Window CV và Holdout Test 60 ngày (\texttt{validate\_splits: PASSED}).}
+  \caption{Ranh giới chính xác của 4 folds}
   \label{tab:splits}
   \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{l l r c l r r}
@@ -90,4 +90,4 @@ Vì chuỗi phụ tải có tự tương quan rất cao (ACF \texttt{1h} từ \t
   \end{adjustbox}
 \end{table}
 
-\noindent\textit{Lưu ý warm-up:} Do các đặc trưng trễ tuần (\texttt{168h}) và sai phân dài nhất yêu cầu tối đa \texttt{168--192h} đầu năm để khởi tạo đầy đủ, số giờ huấn luyện hiệu dụng ở cuối Holdout với \texttt{v3} là \texttt{7,079} giờ (\texttt{S0}) và \texttt{6,910} giờ sau khi loại 6 ngày biên Ramadan (\texttt{S2}). Biên tối đa của tập Development phục vụ EDA \& Feature Audit bị chặn cứng trước \texttt{holdout\_split.val\_start} (\texttt{2017-01-01 01:00} $\to$ \texttt{2017-10-30 23:00}, tổng cộng \textbf{7,271 giờ}).
+\noindent\textit{Ghi chú khởi tạo trễ và biên tập phát triển:} Do các đặc trưng chu kỳ tuần cần tối đa \texttt{168 giờ} (7 ngày) dữ liệu quá khứ đầu năm để tính đầy đủ giá trị trễ, tập huấn luyện thực tế cho giai đoạn Holdout còn \texttt{7,079} mốc phát hành hợp lệ. Đồng thời, mọi phân tích khai phá và kiểm toán đặc trưng ở Chương~\ref{chap:eda_audit} chỉ được thực hiện trên tập phát triển (trước mốc \texttt{2017-10-31 00:00}, gồm \textbf{7,271 giờ}), hoàn toàn tách biệt với 60 ngày Holdout Test.

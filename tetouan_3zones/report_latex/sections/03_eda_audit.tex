@@ -2,14 +2,10 @@
 % ==============================================================================
 % 03_eda_audit.tex - Chuong 3: EDA & Kiem toan Dac trung (Development Set Only)
 % ==============================================================================
-\chapter{Khai phá Dữ liệu (EDA) và Kiểm toán Đặc trưng}
+\chapter{Khai phá dữ liệu và kiểm toán đặc trưng}
 \label{chap:eda_audit}
 
-\NoteBox[Kỷ luật chống rò rỉ dữ liệu]{%
-  Toàn bộ 4 biểu đồ EDA, bảng kiểm toán \texttt{Feature Audit} và phân tích Ramadan dưới đây \textbf{chỉ sử dụng tập Development} ($\le$ \texttt{2017-10-30 23:00}, \texttt{7,271} giờ). Tuyệt đối không truy cập bất kỳ giá trị nào của 60 ngày Holdout Test.
-}
-
-\section{Bốn quy luật EDA nền tảng (\texttt{outputs/eda\_dev/})}
+\section{Bốn quy luật EDA nền tảng}
 \label{sec:eda_rules}
 
 \SafeFigure[0.92\linewidth]{outputs/eda_dev/01_eda_hourly_zones.png}{Đường phụ tải trung bình 24h kèm dải IQR (Q25--Q75) của 3 Zone trên tập Development chuẩn \texttt{mean}.}{fig:eda_hourly}
@@ -38,13 +34,13 @@
 
 \noindent\textbf{Phát hiện bất thường cảm biến \texttt{wind\_speed} và đề xuất loại \texttt{load\_roll24\_mean/max}:}
 \begin{itemize}
-  \item \textbf{Bất thường \texttt{wind\_speed}:} Trong \texttt{7,271} giờ tập Development, \textbf{55.76\%} số giờ có \texttt{wind\_speed < 0.5} và \textbf{43.43\%} nằm ở mức \texttt{> 4.0}, chỉ có \textbf{0.81\%} rơi vào khoảng chuyển tiếp $[0.5, 4.0]$. Trung vị tháng 1--6 chỉ là \texttt{0.082} nhưng vọt lên \texttt{4.911} ở tháng 7--10 (tháng 7 có tới \texttt{93.95\%} giờ ở mức \texttt{> 4.0}). Khi kiểm tra tương quan với phụ tải: giá trị thô cho $r = 0.143 / 0.249 / 0.229$, nhưng sau khi khử trung bình theo từng $(\text{tháng}, \text{giờ})$ thì tương quan sụp về \textbf{-0.047 / -0.055 / +0.016} (trái với \texttt{temp} vẫn giữ tương quan dương \texttt{0.154} ở \texttt{zone\_3}). Do đó, \texttt{wind\_speed} nhiều khả năng phản ánh lỗi nhảy 2 bậc cảm biến/ghi dữ liệu đồng pha mùa hè chứ không phải quan hệ nhân quả, cần cân nhắc loại bỏ khỏi bộ thời tiết rút gọn.
-  \item \textbf{Bằng chứng về \texttt{load\_roll24\_mean} và \texttt{load\_roll24\_max}:} Trung bình trượt 24h mang mức tải nền dịch chuyển mạnh giữa tháng 7--9 và tháng 1--4 (\texttt{+13.30\%} ở Z1, \texttt{+23.93\%} ở Z2, \texttt{+28.73\%} ở Z3), đồng thời $r(\texttt{load\_roll24\_mean}, \texttt{load\_roll24\_max})$ cao ngất (\texttt{0.911}, \texttt{0.955}, \texttt{0.994}). Trong bài toán học phần dư, giữ các biến mức nền dư thừa dễ khiến cây quyết định chia nhánh theo mức nền mùa hè và mất tổng quát hóa sang mùa thu--đông.
+  \item \textbf{Bất thường \texttt{wind\_speed}:} Trong \texttt{7,271} giờ tập Development, \textbf{55.76\%} số giờ có \texttt{wind\_speed < 0.5} và \textbf{43.43\%} nằm ở mức \texttt{> 4.0}, chỉ có \textbf{0.81\%} rơi vào khoảng chuyển tiếp $[0.5, 4.0]$. Trung vị tháng 1--6 chỉ là \texttt{0.082} nhưng vọt lên \texttt{4.911} ở tháng 7--10 (tháng 7 có tới \texttt{93.95\%} giờ ở mức \texttt{> 4.0}). Khi kiểm tra tương quan với phụ tải: giá trị thô cho $r = 0.143 / 0.249 / 0.229$, nhưng sau khi khử trung bình theo từng $(\text{tháng}, \text{giờ})$ thì tương quan sụp về \textbf{-0.047 / -0.055 / +0.016} (trái với \texttt{temp} vẫn giữ tương quan dương \texttt{0.154} ở \texttt{zone\_3}). Do đó, \texttt{wind\_speed} nhiều khả năng phản ánh lỗi nhảy 2 bậc cảm biến/ghi dữ liệu đồng pha mùa hè chứ không phải quan hệ nhân quả, cần loại bỏ khỏi bộ thời tiết rút gọn.
+  \item \textbf{Bằng chứng về \texttt{load\_roll24\_mean} và \texttt{load\_roll24\_max}:} Trung bình trượt 24h mang mức tải nền dịch chuyển mạnh giữa tháng 7--9 và tháng 1--4 (\texttt{+13.30\%} ở Z1, \texttt{+23.93\%} ở Z2, \texttt{+28.73\%} ở Z3), đồng thời hệ số tương quan $r(\texttt{load\_roll24\_mean}, \texttt{load\_roll24\_max})$ rất cao (\texttt{0.911}, \texttt{0.955}, \texttt{0.994}). Trong bài toán học phần dư, giữ các biến mức nền dư thừa dễ khiến cây quyết định chia nhánh theo mức nền mùa hè và mất tổng quát hóa sang mùa thu--đông.
 \end{itemize}
 
-\section{Kiểm toán Đặc trưng Định lượng (\texttt{Feature Audit})}
+\section{Kiểm toán đặc trưng định lượng}
 \label{sec:feature_audit}
-Sau thất bại ban đầu ở vòng \texttt{v1} ($\text{MAPE} = 8.449\%$ vs $\texttt{naive\_24h} = 4.763\%$), hệ thống thực hiện kiểm toán định lượng 33 đặc trưng tại gốc $T$ trên tập Development (\texttt{outputs/feature\_audit/audit\_summary.md}), giải mã 4 gốc rễ (Bảng~\ref{tab:feature_audit}).
+Nhằm đánh giá định lượng bộ 33 đặc trưng cơ sở tại gốc $T$ trước khi thiết kế mô hình ở Chương~\ref{chap:evolution}, nhóm thực hiện kiểm toán đặc trưng trên tập Development, qua đó chỉ ra 4 vấn đề cốt lõi (Bảng~\ref{tab:feature_audit}).
 
 \begin{table}[H]
   \centering
@@ -56,7 +52,7 @@ Sau thất bại ban đầu ở vòng \texttt{v1} ($\text{MAPE} = 8.449\%$ vs $\
     \textbf{Hạng mục} & \textbf{Phát hiện định lượng chính} & \textbf{Ý nghĩa thiết kế mô hình} \\
     \midrule
     \textbf{1. Điểm mù giữa ngày ($h=6..18$)} &
-    Tương quan $|\text{Spearman}|$ của \texttt{load\_now} với $y_{T+h}$ đạt \texttt{0.934} ở $h=1$ và \texttt{0.955} ở $h=24$, nhưng rơi tự do xuống \textbf{0.177 ($h=6$), 0.215 ($h=12$), 0.169 ($h=18$)}. Trong khi đó, ứng viên neo mục tiêu \textbf{\texttt{target\_load\_lag24h}} giữ ổn định \textbf{0.954--0.955} trên cả 24 bước! &
+    Tương quan $|\text{Spearman}|$ của \texttt{load\_now} với $y_{T+h}$ đạt \texttt{0.934} ở $h=1$ và \texttt{0.955} ở $h=24$, nhưng rơi tự do xuống \textbf{0.177 ($h=6$), 0.215 ($h=12$), 0.169 ($h=18$)}. Trong khi đó, ứng viên neo mục tiêu \textbf{\texttt{target\_load\_lag24h}} giữ ổn định \textbf{0.954--0.955} trên cả 24 bước. &
     Nếu thiếu neo \texttt{target\_load\_lag24h = y(T+h-24)} và \texttt{target\_load\_lag168h}, mọi mô hình chỉ nhìn $y_T$ đều bị ``mù'' ở các bước trung gian. \\
     \addlinespace
     \textbf{2. Dịch chuyển mùa (OOR\%)} &
@@ -69,26 +65,26 @@ Sau thất bại ban đầu ở vòng \texttt{v1} ($\text{MAPE} = 8.449\%$ vs $\
     \addlinespace
     \textbf{4. Đuôi nhọn phần dư $\Delta y_{24\text{h}}$} &
     Phân phối phần dư $\Delta y_{24\text{h}}$ có tâm quanh 0 nhưng độ nhọn vượt chuẩn (\textit{excess kurtosis}) rất cao: \textbf{4.67} (Z1), \textbf{4.13} (Z2) và \textbf{5.80} (Z3) với tỷ lệ ngoại lai IQR \texttt{8.4\%--12.3\%}. &
-    Gợi ý mạnh rằng phần dư mang hình thái \textbf{Laplace} (đuôi dày) chứ không phải Gaussian $\to$ mở đường cho Ablation hàm mất mát L1/Huber ở Chương~\ref{chap:ablations}. \\
+    Gợi ý mạnh rằng phần dư mang hình thái \textbf{Laplace} (đuôi dày) chứ không phải Gaussian, mở đường cho thực nghiệm so sánh hàm mất mát L1/Huber ở Chương~\ref{chap:ablations}. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
-\SafeFigure[0.92\linewidth]{outputs/feature_audit/01_target_raw_vs_residual_dist.png}{Feature Audit (1/5): Phân phối mục tiêu gốc $y_{T+h}$ so với phần dư $\Delta y_{24\text{h}}$ mang đuôi nhọn vượt chuẩn cao.}{fig:audit_dist}
-\SafeFigure[0.92\linewidth]{outputs/feature_audit/02_fold_shift_oor_comparison.png}{Feature Audit (2/5): Tỉ lệ vượt biên huấn luyện (OOR\%) giảm từ 17.61\% ở \texttt{fold\_1} Zone 3 xuống 0.42\% nhờ học phần dư.}{fig:audit_oor}
-\SafeFigure[0.92\linewidth]{outputs/feature_audit/03_relevance_heatmap_horizons.png}{Feature Audit (3/5): Bản đồ nhiệt $|\text{Spearman}|$ theo horizon $h=1..24$ vạch trần điểm mù $h=6..18$ của nhóm biến \texttt{v1}.}{fig:audit_rel}
-\SafeFigure[0.92\linewidth]{outputs/feature_audit/04_feature_collinearity_heatmap.png}{Feature Audit (4/5): Ma trận đa cộng tuyến giữa các đặc trưng tại gốc $T$.}{fig:audit_corr}
-\SafeFigure[0.92\linewidth]{outputs/feature_audit/05_zone_acf_168h.png}{Feature Audit (5/5): Hàm tự tương quan ACF đến độ trễ 168h xác nhận cực đại chu kỳ tại 24h, 48h và 168h.}{fig:audit_acf}
+\SafeFigure[0.92\linewidth]{outputs/feature_audit/01_target_raw_vs_residual_dist.png}{Phân phối mục tiêu gốc $y_{T+h}$ so với phần dư $\Delta y_{24\text{h}}$ mang đuôi nhọn vượt chuẩn cao.}{fig:audit_dist}
+\SafeFigure[0.92\linewidth]{outputs/feature_audit/02_fold_shift_oor_comparison.png}{Tỉ lệ vượt biên huấn luyện (OOR\%) giảm từ 17.61\% ở \texttt{fold\_1} Zone 3 xuống 0.42\% nhờ học phần dư.}{fig:audit_oor}
+\SafeFigure[0.92\linewidth]{outputs/feature_audit/03_relevance_heatmap_horizons.png}{Bản đồ nhiệt $|\text{Spearman}|$ theo horizon $h=1..24$ vạch trần điểm mù $h=6..18$ của nhóm biến cơ sở.}{fig:audit_rel}
+\SafeFigure[0.92\linewidth]{outputs/feature_audit/04_feature_collinearity_heatmap.png}{Ma trận đa cộng tuyến giữa các đặc trưng tại gốc $T$.}{fig:audit_corr}
+\SafeFigure[0.92\linewidth]{outputs/feature_audit/05_zone_acf_168h.png}{Hàm tự tương quan ACF đến độ trễ 168h xác nhận cực đại chu kỳ tại 24h, 48h và 168h.}{fig:audit_acf}
 
 \section{Phân tích chuyên sâu sự kiện Ramadan 2017}
 \label{sec:ramadan_eda}
-Năm 2017, tháng lễ Ramadan diễn ra từ \textbf{\texttt{27/05/2017} đến \texttt{26/06/2017}} (nằm trọn trong tập Train của cả 4 fold CV và Holdout). So sánh với 30 ngày liền trước (\texttt{27/04--26/05/2017}) trong \texttt{ramadan\_eda\_profile.csv} cho thấy sự đảo lộn nhịp sinh hoạt ban đêm (\textit{Suhoor}) vô cùng đặc trưng (Hình~\ref{fig:ramadan_profile} và Bảng~\ref{tab:ramadan_eda}).
+Năm 2017, tháng lễ Ramadan diễn ra từ \textbf{\texttt{27/05/2017} đến \texttt{26/06/2017}} (nằm trọn trong tập Train của cả 4 fold CV và Holdout). So sánh với 30 ngày liền trước (\texttt{27/04--26/05/2017}) cho thấy sự đảo lộn nhịp sinh hoạt ban đêm (\textit{Suhoor}) rất đặc trưng (Hình~\ref{fig:ramadan_profile} và Bảng~\ref{tab:ramadan_eda}).
 
-\SafeFigure[0.94\linewidth]{outputs/ramadan_ablation/01_ramadan_hourly_profile_3zones.png}{Hồ sơ phụ tải 24h trước Ramadan vs trong Ramadan 2017 trên 3 Zone (\texttt{outputs/ramadan\_ablation/}).}{fig:ramadan_profile}
+\SafeFigure[0.94\linewidth]{outputs/ramadan_ablation/01_ramadan_hourly_profile_3zones.png}{Hồ sơ phụ tải 24h trước Ramadan và trong Ramadan 2017 trên 3 Zone.}{fig:ramadan_profile}
 
 \begin{table}[H]
   \centering
-  \caption[Biến động phụ tải khung giờ đêm 0h--3h trong Ramadan 2017]{Biến động phụ tải khung giờ đêm \texttt{0h--3h} trong Ramadan 2017 (\texttt{outputs/ramadan\_ablation/ramadan\_eda\_profile.csv}).}
+  \caption[Biến động phụ tải khung giờ đêm 0h--3h trong Ramadan 2017]{Biến động phụ tải khung giờ đêm \texttt{0h--3h} trong Ramadan 2017.}
   \label{tab:ramadan_eda}
   \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{l r r r l r}
