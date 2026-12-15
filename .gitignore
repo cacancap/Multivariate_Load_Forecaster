@@ -5,5 +5,22 @@ __pycache__/
 *.egg-info/
 .venv/
 data/
-outputs/
+/outputs/
 .vscode/
+
+# Ignore smoke runs and large binary artifacts in tetouan_3zones/outputs/
+tetouan_3zones/outputs/*_smoke/
+tetouan_3zones/outputs/**/saved_models/
+tetouan_3zones/outputs/**/*.joblib
+tetouan_3zones/outputs/**/*.parquet
+
+# Ignore LaTeX build intermediates (keep .tex and main.pdf)
+tetouan_3zones/report_latex/*.aux
+tetouan_3zones/report_latex/*.log
+tetouan_3zones/report_latex/*.out
+tetouan_3zones/report_latex/*.toc
+tetouan_3zones/report_latex/*.lof
+tetouan_3zones/report_latex/*.lot
+tetouan_3zones/report_latex/*.fls
+tetouan_3zones/report_latex/*.fdb_latexmk
+tetouan_3zones/report_latex/*.synctex.gz
