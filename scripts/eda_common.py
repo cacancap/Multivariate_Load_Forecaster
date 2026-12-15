@@ -127,23 +127,35 @@ def _matrix(ax, values, rows, columns, title):
     ax.grid(False)
 
 
-def figure_correlation(dev, weather, names, between_label, bottom_in=0.4):
-    """Tương quan Pearson tải – thời tiết: thô, và sau khi trừ trung bình theo giờ trong ngày."""
-    raw, adjusted = [], []
+def figure_correlation(dev, weather, names, between_label, bottom_in=0.4, remove_month=False):
+    """Tương quan Pearson tải – thời tiết: thô, và sau khi trừ trung bình theo giờ trong ngày.
+
+    remove_month=True chỉ vẽ một bảng: sau khi trừ trung bình theo (tháng, giờ), để loại cả phần cùng đổi
+    theo mùa. Số thô và số loại theo giờ vẫn được trả về để đối chiếu."""
+    raw, adjusted, seasonal = [], [], []
     for zone in LOADS:
         frame = weather[zone][WEATHER].assign(load=dev[zone]).dropna()
         raw.append(frame.corr()["load"][WEATHER].to_numpy())
         residual = frame - frame.groupby(frame.index.hour).transform("mean")
         adjusted.append(residual.corr()["load"][WEATHER].to_numpy())
+        if remove_month:
+            both = frame - frame.groupby([frame.index.month, frame.index.hour]).transform("mean")
+            seasonal.append(both.corr()["load"][WEATHER].to_numpy())
     between = weather[LOADS[0]][WEATHER].corr().to_numpy()
-    fig, axes = _axes(1, 3, 13, 3.6 + bottom_in, bottom_in + 1.0, 0.85, left=0.075, right=0.99, wspace=0.34)
     rows = [names[z] for z in LOADS]
+    as_dict = lambda m: {z: {c: round(float(v), 3) for c, v in zip(WEATHER, row)} for z, row in zip(LOADS, m)}
+    stats = {"raw": as_dict(raw), "hour_of_day_removed": as_dict(adjusted),
+             "radiation_pair": round(float(between[3, 4]), 3)}
+    if remove_month:
+        fig, ax = _axes(1, 1, 10.5, 3.0 + bottom_in, bottom_in + 0.8, 0.85, left=0.09, right=0.98)
+        _matrix(ax, np.array(seasonal), rows, WEATHER_NAME, "Tải với thời tiết (đã loại chu kỳ ngày và tháng)")
+        stats["month_and_hour_removed"] = as_dict(seasonal)
+        return fig, stats
+    fig, axes = _axes(1, 3, 13, 3.6 + bottom_in, bottom_in + 1.0, 0.85, left=0.075, right=0.99, wspace=0.34)
     _matrix(axes[0], np.array(raw), rows, WEATHER_NAME, "Tải với thời tiết (thô)")
     _matrix(axes[1], np.array(adjusted), rows, WEATHER_NAME, "Tải với thời tiết (đã loại chu kỳ ngày)")
     _matrix(axes[2], between, WEATHER_NAME, WEATHER_NAME, f"Giữa các biến thời tiết{between_label}")
-    as_dict = lambda m: {z: {c: round(float(v), 3) for c, v in zip(WEATHER, row)} for z, row in zip(LOADS, m)}
-    return fig, {"raw": as_dict(raw), "hour_of_day_removed": as_dict(adjusted),
-                 "radiation_pair": round(float(between[3, 4]), 3)}
+    return fig, stats
 
 
 def autocorrelation(series: pd.Series, max_lag: int) -> pd.Series:

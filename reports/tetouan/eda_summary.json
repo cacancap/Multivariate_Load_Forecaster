@@ -257,7 +257,30 @@
         "diffuse": -0.047
       }
     },
-    "radiation_pair": 0.546
+    "radiation_pair": 0.546,
+    "month_and_hour_removed": {
+      "zone1_load": {
+        "temperature": 0.016,
+        "humidity": -0.02,
+        "wind_speed": -0.034,
+        "general_diffuse": -0.005,
+        "diffuse": 0.009
+      },
+      "zone2_load": {
+        "temperature": 0.067,
+        "humidity": -0.036,
+        "wind_speed": -0.057,
+        "general_diffuse": -0.006,
+        "diffuse": 0.007
+      },
+      "zone3_load": {
+        "temperature": 0.14,
+        "humidity": -0.139,
+        "wind_speed": 0.033,
+        "general_diffuse": 0.058,
+        "diffuse": -0.038
+      }
+    }
   },
   "autocorrelation": {
     "zone1_load": {
@@ -636,6 +659,99 @@
       "21": 1.022,
       "22": 1.061,
       "23": 1.178
+    }
+  },
+  "ramadan_compare": {
+    "periods": {
+      "30_ngay_truoc": {
+        "window": [
+          "2017-04-27",
+          "2017-05-26"
+        ],
+        "night_load": {
+          "zone1_load": 26970.3,
+          "zone2_load": 16404.5,
+          "zone3_load": 16442.4
+        },
+        "night_to_afternoon": {
+          "zone1_load": 0.793,
+          "zone2_load": 0.763,
+          "zone3_load": 0.923
+        }
+      },
+      "ramadan": {
+        "window": [
+          "2017-05-27",
+          "2017-06-26"
+        ],
+        "night_load": {
+          "zone1_load": 39252.8,
+          "zone2_load": 23284.9,
+          "zone3_load": 24315.1
+        },
+        "night_to_afternoon": {
+          "zone1_load": 1.116,
+          "zone2_load": 1.103,
+          "zone3_load": 1.286
+        }
+      },
+      "30_ngay_sau": {
+        "window": [
+          "2017-06-28",
+          "2017-07-27"
+        ],
+        "night_load": {
+          "zone1_load": 32267.5,
+          "zone2_load": 21624.6,
+          "zone3_load": 27000.8
+        },
+        "night_to_afternoon": {
+          "zone1_load": 0.841,
+          "zone2_load": 0.839,
+          "zone3_load": 0.949
+        }
+      }
+    },
+    "day_prior_mape": {
+      "2_ngay_chuyen_pha": {
+        "days": 2,
+        "all_hours": {
+          "zone1_load": 11.54,
+          "zone2_load": 11.97,
+          "zone3_load": 11.44
+        },
+        "hours_0_3": {
+          "zone1_load": 25.51,
+          "zone2_load": 20.13,
+          "zone3_load": 21.58
+        }
+      },
+      "ramadan_con_lai": {
+        "days": 30,
+        "all_hours": {
+          "zone1_load": 4.47,
+          "zone2_load": 7.07,
+          "zone3_load": 3.23
+        },
+        "hours_0_3": {
+          "zone1_load": 2.12,
+          "zone2_load": 3.6,
+          "zone3_load": 1.72
+        }
+      },
+      "ngoai_ramadan": {
+        "days": 258,
+        "all_hours": {
+          "zone1_load": 4.2,
+          "zone2_load": 6.5,
+          "zone3_load": 3.72
+        },
+        "hours_0_3": {
+          "zone1_load": 2.51,
+          "zone2_load": 3.36,
+          "zone3_load": 3.35
+        }
+      }
     }
   }
 }

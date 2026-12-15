@@ -1,10 +1,13 @@
-#Khai phá dữ liệu Tetouan trên PHẦN PHÁT TRIỂN (không đọc phần kiểm thử).
+"""Khai phá dữ liệu Tetouan trên PHẦN PHÁT TRIỂN (không đọc số đo của phần kiểm thử).
+
+Đầu vào : data/tetouan/observations.parquet (tạo bằng `python -m load_forecaster.tetouan_data all`)
+Đầu ra  : 7 hình trong reports/tetouan/eda/ và reports/tetouan/eda_summary.json
+"""
 
 from __future__ import annotations
 
 import argparse
 import sys
-import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,204 +20,207 @@ import numpy as np
 import pandas as pd
 
 import eda_common
-from eda_common import vn
 from load_forecaster.acquisition import write_json
 from load_forecaster.tetouan_data import LOAD_COLUMNS
 
 ZONE_COLOR = {"zone1_load": "#2a78d6", "zone2_load": "#eb6834", "zone3_load": "#1baf7a"}
 ZONE_NAME = {"zone1_load": "Zone 1", "zone2_load": "Zone 2", "zone3_load": "Zone 3"}
-INK, MUTED, GRID, SURFACE = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
+INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 DEV_FRACTION = 0.8
 FIXED_HOURS = [4, 14, 20]
 RAMADAN = ("2017-05-27", "2017-06-27")  # [bắt đầu, kết thúc), ranh giới kiểm chứng ở ramadan_profile
-THRESHOLD = 22  # ngưỡng nhiệt độ đọc từ Hình 4, kiểm tra bằng độ dốc hai phía
+THRESHOLD = 22  # ngưỡng nhiệt độ đọc từ hình tải - nhiệt độ, kiểm tra bằng độ dốc hai phía
+# Giờ đích của cửa sổ phát hành 12:00 Chủ nhật 26/03 (13:00 -> 12:00 hôm sau), chứa bước tăng 1 giờ lớn nhất
+# (18h -> 19h, +12.280) và giờ day_prior sai nặng nhất (08:00 Thứ 2 27/03, lệch 6.177).
+RAMP_WINDOW = ("2017-03-26 13:00", "2017-03-27 12:00")
 
 plt.rcParams.update({
-    "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
-    "axes.edgecolor": GRID, "axes.labelcolor": MUTED, "xtick.color": MUTED, "ytick.color": MUTED,
     "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6, "axes.spines.top": False,
-    "axes.spines.right": False, "font.size": 9.5, "axes.titlesize": 10.5, "axes.titlecolor": INK,
-    "legend.frameon": False, "lines.linewidth": 2,
+    "axes.spines.right": False, "axes.edgecolor": GRID, "axes.labelcolor": MUTED,
+    "xtick.color": MUTED, "ytick.color": MUTED, "font.size": 10, "legend.frameon": False,
+    "lines.linewidth": 2,
 })
 
 
-def load_development(dev_end: str | None) -> tuple[pd.DataFrame, pd.Timestamp]:
+def load_development(dev_end: str | None) -> tuple[pd.DataFrame, pd.DataFrame, pd.Timestamp]:
+    """Trả về (bảng giờ tròn, bảng 10 phút, giờ đầu tiên của phần kiểm thử), cả hai bảng đã cắt tại đó."""
     obs = pd.read_parquet(ROOT / "data/tetouan/observations.parquet")
     hourly = obs[obs.index.minute == 0]
     cut = pd.Timestamp(dev_end) if dev_end else hourly.index[int(len(hourly) * DEV_FRACTION)]
-    return hourly[hourly.index < cut].copy(), cut
+    return hourly[hourly.index < cut].copy(), obs[obs.index < cut].copy(), cut
 
 
-def caption(fig, scope: str, note: str, hypothesis: str) -> None:
-    lines = [f"Phạm vi: {scope}", f"Nhận xét: {note}", f"Giả thuyết: {hypothesis}"]
-    text = "\n".join(textwrap.fill(line, 150) for line in lines)
-    fig.text(0.01, 0.01, text, ha="left", va="bottom", fontsize=8.5, color=MUTED, linespacing=1.5)
-
-
-def scope_text(dev: pd.DataFrame, extra: str = "") -> str:
-    start, end = dev.index.min(), dev.index.max()
-    return (f"phần phát triển {start:%d/%m/%Y %H:%M} – {end:%d/%m/%Y %H:%M}, "
-            f"{vn(len(dev))} giờ tròn (giá trị tại mốc HH:00){extra}. Đơn vị tải: đơn vị nguồn.")
-
-
-def figure_overview(dev, out):
-    columns = [*LOAD_COLUMNS, "temperature"]
-    full_day = dev.zone1_load.resample("D").size() == 24  # ngày cuối bị cắt dở sẽ tạo cú tụt giả
-    daily = dev[columns].resample("D").mean()[full_day]
-    fig, axes = plt.subplots(2, 1, figsize=(13, 7.4), sharex=True, gridspec_kw={"height_ratios": [2.2, 1]})
-    fig.subplots_adjust(top=0.92, bottom=0.18, left=0.07, right=0.98, hspace=0.12)
-    for ax in axes:
-        ax.axvspan(pd.Timestamp("2017-05-27"), pd.Timestamp("2017-06-27"), color=MUTED, alpha=0.1, linewidth=0)
-        ax.axvline(pd.Timestamp("2017-04-20"), color=INK, linewidth=0.8, linestyle=":")
-    for zone in LOAD_COLUMNS:
-        axes[0].plot(daily.index, daily[zone], color=ZONE_COLOR[zone], linewidth=1.2, label=ZONE_NAME[zone])
-    axes[0].set(ylabel="Tải trung bình ngày")
-    axes[0].set_ylim(top=daily[LOAD_COLUMNS].max().max() * 1.15)
-    axes[0].legend(loc="upper left", ncol=3)
-    axes[0].annotate("Ramadan", (pd.Timestamp("2017-06-11"), 0.97), xycoords=("data", "axes fraction"),
-                     ha="center", va="top", color=INK, fontsize=8.5)
-    axes[0].annotate("Chuyển tải 20/04", (pd.Timestamp("2017-04-20"), 0.97), xycoords=("data", "axes fraction"),
-                     xytext=(-4, 0), textcoords="offset points", ha="right", va="top", color=INK, fontsize=8.5)
-    axes[1].plot(daily.index, daily.temperature, color=MUTED, linewidth=1.2)
-    axes[1].set(ylabel="Nhiệt độ TB ngày")
-    axes[1].xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%m/%Y"))
-    fig.suptitle("Hình 1 · Toàn cảnh phần phát triển: tải ba vùng và nhiệt độ", x=0.01, ha="left",
-                 fontsize=12, color=INK, fontweight="bold")
-    monthly = dev[columns].resample("MS").mean()
-    z3 = monthly.zone3_load
-    top1, top2 = monthly.zone1_load.idxmax().month, monthly.zone2_load.idxmax().month
-    summer = f"tháng {top1}" if top1 == top2 else f"tháng {top1} và tháng {top2}"
-    caption(fig, scope_text(dev),
-            f"Zone 1 và 2 cao nhất vào hè ({summer}); Zone 3 đạt đỉnh tháng {z3.idxmax().month} rồi giảm còn "
-            f"{vn(z3.min() / z3.max() * 100)}% mức đỉnh vào tháng {z3.idxmin().month}.",
-            "mức tải đổi theo mùa nên mô hình cần tải trễ gần để bám mức hiện tại; một năm dữ liệu chưa đủ "
-            "để học quy luật mùa.")
-    fig.savefig(out, dpi=150)
+def save(fig, path: Path) -> None:
+    fig.tight_layout()
+    fig.savefig(path, dpi=170)
     plt.close(fig)
+
+
+# ---------------------------------------------------------------- 6 hình
+
+def figure_hourly_zones(dev, path):
+    """Đường tải trung bình theo giờ của 3 vùng, dải mờ là khoảng tứ phân vị 25-75%."""
+    fig, ax = plt.subplots(figsize=(10, 4.2))
+    for zone in LOAD_COLUMNS:
+        group = dev[zone].groupby(dev.index.hour)
+        mean = group.mean()
+        ax.plot(mean.index, mean, color=ZONE_COLOR[zone], label=ZONE_NAME[zone])
+        ax.fill_between(mean.index, group.quantile(0.25), group.quantile(0.75), color=ZONE_COLOR[zone],
+                        alpha=0.12, linewidth=0)
+    ax.set(xlabel="Giờ trong ngày", ylabel="Phụ tải (đơn vị nguồn)", xticks=range(0, 24, 2), xlim=(0, 23))
+    ax.legend(ncol=3, loc="upper left")
+    save(fig, path)
+
+
+def figure_weekday_weekend(dev, path):
+    """Ngày thường, Thứ 7 và Chủ nhật, mỗi vùng một ô."""
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), sharex=True)
+    day = dev.index.dayofweek
+    groups = [("Thứ 2 – Thứ 6", day < 5, "-"), ("Thứ 7", day == 5, "--"), ("Chủ nhật", day == 6, ":")]
+    for ax, zone in zip(axes, LOAD_COLUMNS):
+        for label, mask, style in groups:
+            profile = dev.loc[mask, zone].groupby(dev.index[mask].hour).mean()
+            ax.plot(profile.index, profile, color=ZONE_COLOR[zone], linestyle=style, label=label)
+        ax.set(title=ZONE_NAME[zone], xlabel="Giờ", xticks=range(0, 24, 6), xlim=(0, 23))
+    axes[0].set_ylabel("Phụ tải trung bình")
+    axes[0].legend(handles=[plt.Line2D([], [], color=MUTED, linestyle=s, label=k) for k, _, s in groups],
+                   fontsize=8.5, loc="upper left")
+    save(fig, path)
+
+
+def figure_load_temperature(dev, path):
+    """Tải theo nhiệt độ tại cùng khung giờ; đường là trung bình theo khoảng 3 độ (ít nhất 5 điểm)."""
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.9), sharex=True)
+    bins = np.arange(0, 44, 3)
+    for ax, hour in zip(axes, FIXED_HOURS):
+        at_hour = dev[dev.index.hour == hour]
+        for zone in LOAD_COLUMNS:
+            ax.scatter(at_hour.temperature, at_hour[zone], s=8, color=ZONE_COLOR[zone], alpha=0.22, linewidths=0)
+            binned = at_hour.groupby(pd.cut(at_hour.temperature, bins), observed=True)
+            keep = binned.size() >= 5
+            ax.plot(binned.temperature.mean()[keep], binned[zone].mean()[keep], color=ZONE_COLOR[zone],
+                    marker="o", markersize=4, label=ZONE_NAME[zone])
+        ax.axvline(THRESHOLD, color=INK, linewidth=0.8, linestyle=":")
+        ax.set(title=f"Lúc {hour:02d}:00", xlabel="Nhiệt độ")
+    axes[0].set_ylabel("Phụ tải")
+    axes[0].legend(fontsize=8.5, loc="upper left")
+    save(fig, path)
+
+
+def figure_ramp_window(dev, path):
+    """Một cửa sổ 24 giờ của Zone 1: thực đo so với đối chứng copy hôm trước."""
+    window = slice(*RAMP_WINDOW)
+    actual, prior = dev.zone1_load.loc[window], dev.zone1_load.shift(24).loc[window]
+    fig, ax = plt.subplots(figsize=(10, 3.9))
+    ax.plot(actual.index, actual, color=ZONE_COLOR["zone1_load"], marker="o", markersize=4, label="Thực đo")
+    ax.plot(prior.index, prior, color=MUTED, linestyle="--", label="Copy hôm trước (day_prior)")
+    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%d/%m %Hh"))
+    ax.set_ylabel("Phụ tải Zone 1")
+    ax.legend(loc="upper left")
+    save(fig, path)
+
+
+def figure_wind(obs, path):
+    """Tốc độ gió theo thời gian và phân bố giá trị (mốc 10 phút)."""
+    wind = obs.wind_speed
+    fig, (left, right) = plt.subplots(1, 2, figsize=(12, 3.6), gridspec_kw={"width_ratios": [2.6, 1]})
+    left.scatter(obs.index, wind, s=2, color=ZONE_COLOR["zone1_load"], linewidths=0)
+    left.set_ylabel("wind_speed")
+    left.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%m/%Y"))
+    right.hist(wind, bins=np.arange(0, 7.25, 0.25), color=ZONE_COLOR["zone1_load"], edgecolor="white", linewidth=1)
+    right.set(xlabel="wind_speed", ylabel="Số mốc 10 phút")
+    save(fig, path)
+
+
+def figure_year_coverage(cut, path):
+    """Vị trí trong năm (year_cos, year_sin). Chỉ dùng lịch của phần kiểm thử, không đọc số đo nào."""
+    days = pd.date_range("2017-01-01", "2017-12-30", freq="D")
+    angle = 2 * np.pi * (days.dayofyear - 1) / 365
+    later = days >= cut.normalize()
+    fig, ax = plt.subplots(figsize=(10, 4.6))
+    ax.set_axisbelow(True)
+    for mask, color, label in [(~later, "#2a78d6", f"Phát triển: 01/01 – {cut:%d/%m}"),
+                               (later, "#eb6834", f"Kiểm thử: {cut:%d/%m} – 30/12")]:
+        ax.scatter(np.cos(angle[mask]), np.sin(angle[mask]), s=26, color=color, linewidths=0, label=label)
+    for month in range(1, 13):
+        a = 2 * np.pi * (pd.Timestamp(2017, month, 1).dayofyear - 1) / 365
+        ax.plot(np.cos(a), np.sin(a), marker="o", markersize=2.5, color=INK)
+        ax.annotate(f"1/{month}", (1.14 * np.cos(a), 1.14 * np.sin(a)), ha="center", va="center",
+                    fontsize=8.5, color=MUTED)
+    ax.set(xlabel="year_cos", ylabel="year_sin", xlim=(-1.3, 1.3), ylim=(-1.3, 1.3), aspect="equal")
+    ax.legend(loc="center left", bbox_to_anchor=(1.04, 0.5))
+    save(fig, path)
+
+
+def night_to_afternoon(dev):
+    """Tải trung bình 0-3h chia cho tải trung bình 13-16h của từng ngày."""
+    day = dev.index.normalize()
+    night, noon = dev.index.hour.isin([0, 1, 2, 3]), dev.index.hour.isin([13, 14, 15, 16])
+    return dev.loc[night, LOAD_COLUMNS].groupby(day[night]).mean() / dev.loc[noon, LOAD_COLUMNS].groupby(day[noon]).mean()
+
+
+def figure_ramadan(dev, path):
+    """Tỉ số tải đêm / chiều theo ngày; dải xám là Ramadan."""
+    ratio = night_to_afternoon(dev).dropna()
+    fig, ax = plt.subplots(figsize=(10, 3.9))
+    ax.axvspan(pd.Timestamp(RAMADAN[0]), pd.Timestamp(RAMADAN[1]), color=MUTED, alpha=0.13, linewidth=0,
+               label="Ramadan (27/05 – 26/06)")
+    for zone in LOAD_COLUMNS:
+        ax.plot(ratio.index, ratio[zone], color=ZONE_COLOR[zone], linewidth=1.3, label=ZONE_NAME[zone])
+    ax.axhline(1, color=INK, linewidth=0.8, linestyle=":")
+    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%m/%Y"))
+    ax.set_ylabel("Tải 0–3h / tải 13–16h")
+    ax.set_ylim(top=ratio.max().max() * 1.18)
+    ax.legend(ncol=4, loc="upper left", fontsize=8.5)
+    save(fig, path)
+
+
+# ---------------------------------------------------------------- số liệu cho eda_summary.json
+
+def overview_stats(dev) -> dict:
+    monthly = dev[[*LOAD_COLUMNS, "temperature"]].resample("MS").mean()
     return {"monthly_mean": {str(k.date()): v.round(1).to_dict() for k, v in monthly.iterrows()}}
 
 
-def finish(fig, out, heading, scope, note, hypothesis) -> None:
-    fig.suptitle(heading, x=0.01, ha="left", fontsize=12, color=INK, fontweight="bold")
-    caption(fig, scope, note, hypothesis)
-    fig.savefig(out, dpi=150)
-    plt.close(fig)
-
-
-def shared_figures(dev, out) -> dict:
-    """Tháng × giờ, tương quan thời tiết, tự tương quan (code chung với bộ Việt Nam)."""
+def shared_stats(dev) -> dict:
+    """Mô tả, tháng × giờ, tương quan, tự tương quan: lấy số từ hàm chung, bỏ hình kèm theo."""
     weather = {zone: dev[eda_common.WEATHER] for zone in LOAD_COLUMNS}
-    per_zone = lambda values, digits=2: ", ".join(
-        f"{vn(values[z], digits)} (Z{i})" for i, z in enumerate(LOAD_COLUMNS, 1))
-
-    fig, month = eda_common.figure_month_hour(dev, ZONE_NAME, "đơn vị nguồn", bottom_in=1.4)
-    finish(fig, out / "eda_2_month_hour.png", "Hình 2 · Tải trung bình theo tháng và giờ trong ngày",
-           scope_text(dev, "; tháng 10 chỉ gồm đến ngày 19"),
-           "đỉnh tối xuất hiện ở mọi tháng nhưng giờ đỉnh và độ cao đổi theo mùa; tỉ số tháng cao nhất / thấp "
-           f"nhất là {per_zone({z: month[z]['highest_to_lowest'] for z in LOAD_COLUMNS})}.",
-           "đặc trưng giờ nên đi cùng thông tin mùa (tháng hoặc tải trễ gần), nhất là cho Zone 3.")
-
-    fig, corr = eda_common.figure_correlation(dev, weather, ZONE_NAME, "", bottom_in=1.35)
-    adjusted = corr["hour_of_day_removed"]
-    column = lambda name: per_zone({z: adjusted[z][name] for z in LOAD_COLUMNS})
-    finish(fig, out / "eda_5_correlation.png", "Hình 5 · Tương quan giữa tải và thời tiết (hệ số Pearson)",
-           scope_text(dev, "; \"loại chu kỳ ngày\" = trừ trung bình theo giờ trước khi tính"),
-           f"nhiệt độ liên hệ rõ nhất, r = {column('temperature')} sau khi loại chu kỳ ngày. Gió cũng có r = "
-           f"{column('wind_speed')}, nhưng cột này nghi lỗi (chỉ hai mức, đổi theo mùa). Độ ẩm và bức xạ yếu.",
-           "lợi ích của thời tiết chủ yếu đến từ nhiệt độ; r của gió nhiều khả năng phản ánh mùa, không phải gió.")
-
-    fig, acf = eda_common.figure_autocorrelation(dev, ZONE_NAME, bottom_in=1.35)
-    at = lambda lag: per_zone({z: acf[z]["all"][lag] for z in LOAD_COLUMNS})
-    finish(fig, out / "eda_6_autocorrelation.png",
-           "Hình 6 · Tự tương quan: tải hiện tại giống tải k giờ trước đến mức nào", scope_text(dev),
-           f"đỉnh lặp lại mỗi 24 giờ. Trễ 24h: r = {at('24')}; trễ 168h: r = {at('168')}; trễ 12h gần 0 "
-           "hoặc âm.",
-           "tải cùng giờ hôm trước và tuần trước là đặc trưng mạnh. Trễ 1h tính từ giờ đích chỉ dùng được cho "
-           "horizon 1; với horizon xa, B dùng tải mới nhất tại giờ phát hành.")
+    with plt.rc_context():
+        fig_month, month = eda_common.figure_month_hour(dev, ZONE_NAME, "đơn vị nguồn")
+        fig_corr, corr = eda_common.figure_correlation(dev, weather, ZONE_NAME, "", remove_month=True)
+        fig_acf, acf = eda_common.figure_autocorrelation(dev, ZONE_NAME)
+        for fig in (fig_month, fig_corr, fig_acf):
+            plt.close(fig)
     return {"describe": eda_common.describe(dev, weather), "month_hour": month,
             "correlation": corr, "autocorrelation": acf}
 
 
 def hourly_profile_stats(dev) -> dict:
-    """Giờ đỉnh, giờ đáy và tỷ lệ đỉnh/đáy của đường tải điển hình (bảng, không vẽ hình)."""
+    """Giờ đỉnh, giờ đáy và tỷ lệ đỉnh/đáy của đường tải điển hình."""
     mean = dev.groupby(dev.index.hour)[LOAD_COLUMNS].mean()
     return {"peak_hour": mean.idxmax().to_dict(), "trough_hour": mean.idxmin().to_dict(),
             "peak_to_trough": (mean.max() / mean.min()).round(3).to_dict(),
             "shape": (mean / mean.mean()).round(3).to_dict()}
 
 
-def figure_weekday_weekend(dev, out):
+def weekday_weekend_stats(dev) -> dict:
+    """Chênh lệch tải trung bình của từng nhóm ngày so với trung bình cả kỳ."""
     day = dev.index.dayofweek
     groups = {"Thứ 2 – Thứ 6": day < 5, "Thứ 7": day == 5, "Chủ nhật": day == 6}
-    styles = {"Thứ 2 – Thứ 6": "-", "Thứ 7": "--", "Chủ nhật": ":"}
-    fig, axes = plt.subplots(1, 3, figsize=(13, 5.4), sharex=True)
-    fig.subplots_adjust(bottom=0.29, top=0.85, wspace=0.22, left=0.06, right=0.98)
-    relative = {}
-    for ax, zone in zip(axes, LOAD_COLUMNS):
-        base = dev[zone].mean()
-        relative[zone] = {}
-        for label, mask in groups.items():
-            profile = dev.loc[mask, zone].groupby(dev.index[mask].hour).mean()
-            ax.plot(profile.index, profile, color=ZONE_COLOR[zone], linestyle=styles[label], label=label)
-            relative[zone][label] = round(float(dev.loc[mask, zone].mean() / base - 1), 4)
-        ax.set(title=ZONE_NAME[zone], xlabel="Giờ trong ngày", xlim=(0, 23), xticks=range(0, 24, 6))
-    axes[0].set_ylabel("Tải trung bình")
-    handles = [plt.Line2D([], [], color=MUTED, linestyle=s, label=k) for k, s in styles.items()]
-    fig.legend(handles=handles, loc="upper right", ncol=3, bbox_to_anchor=(0.98, 0.95))
-    fig.suptitle("Hình 3 · Đường tải theo giờ: ngày thường so với cuối tuần", x=0.01, ha="left",
-                 fontsize=12, color=INK, fontweight="bold")
-    pct = lambda z, k: ("+" if relative[z][k] >= 0 else "") + vn(relative[z][k] * 100, 1) + "%"
-    caption(fig, scope_text(dev),
-            f"so với trung bình cả kỳ, Chủ nhật thay đổi {pct('zone1_load', 'Chủ nhật')} (Z1), "
-            f"{pct('zone2_load', 'Chủ nhật')} (Z2), {pct('zone3_load', 'Chủ nhật')} (Z3); Thứ 7 chỉ "
-            f"{pct('zone1_load', 'Thứ 7')} (Z1), {pct('zone2_load', 'Thứ 7')} (Z2). Chênh lệch nằm chủ yếu ở "
-            "buổi sáng – trưa; đỉnh tối gần như giữ nguyên.",
-            "cờ nhị phân \"cuối tuần\" (T7+CN) kém hơn mã hóa thứ trong tuần (hoặc cờ riêng Chủ nhật); "
-            "đối chứng tuần trước sẽ tốt hơn đối chứng ngày trước vào Chủ nhật và Thứ 2.")
-    fig.savefig(out, dpi=150)
-    plt.close(fig)
-    return relative
+    return {zone: {label: round(float(dev.loc[mask, zone].mean() / dev[zone].mean() - 1), 4)
+                   for label, mask in groups.items()}
+            for zone in LOAD_COLUMNS}
 
 
-def figure_load_temperature(dev, out):
-    fig, axes = plt.subplots(1, 3, figsize=(13, 5.4), sharex=True)
-    fig.subplots_adjust(bottom=0.29, top=0.85, wspace=0.22, left=0.06, right=0.96)
+def load_temperature_stats(dev) -> dict:
     corr = {}
-    bins = np.arange(0, 44, 3)
-    for ax, hour in zip(axes, FIXED_HOURS):
+    for hour in FIXED_HOURS:
         at_hour = dev[dev.index.hour == hour]
-        corr[f"{hour:02d}:00"] = {}
-        for zone in LOAD_COLUMNS:
-            color = ZONE_COLOR[zone]
-            ax.scatter(at_hour.temperature, at_hour[zone], s=9, color=color, alpha=0.25, linewidths=0)
-            binned = at_hour.groupby(pd.cut(at_hour.temperature, bins), observed=True)
-            centers = binned.temperature.mean()[binned.size() >= 5]
-            means = binned[zone].mean()[binned.size() >= 5]
-            r = at_hour[zone].corr(at_hour.temperature)
-            corr[f"{hour:02d}:00"][zone] = round(float(r), 3)
-            ax.plot(centers, means, color=color, marker="o", markersize=4,
-                    label=f"{ZONE_NAME[zone]} (r = {vn(r, 2)})")
-        ax.set(title=f"Lúc {hour:02d}:00", xlabel="Nhiệt độ (đơn vị nguồn, có thể là °C)")
-        ax.legend(loc="upper left", fontsize=8.5)
-    axes[0].set_ylabel("Tải")
-    fig.suptitle("Hình 4 · Tải theo nhiệt độ tại cùng khung giờ (điểm: từng ngày; đường: trung bình theo khoảng 3°)",
-                 x=0.01, ha="left", fontsize=12, color=INK, fontweight="bold")
+        corr[f"{hour:02d}:00"] = {z: round(float(at_hour[z].corr(at_hour.temperature)), 3) for z in LOAD_COLUMNS}
     midday = dev[dev.index.hour == 14]
     cool, warm = midday[midday.temperature < THRESHOLD], midday[midday.temperature >= THRESHOLD]
     slopes = {z: [float(np.polyfit(part.temperature, part[z], 1)[0]) for part in (cool, warm)] for z in LOAD_COLUMNS}
     monthly = dev[["zone3_load", "temperature"]].resample("MS").mean()
-    jul, sep = monthly.loc["2017-07-01"], monthly.loc["2017-09-01"]
-    caption(fig, scope_text(dev, "; cố định giờ để loại ảnh hưởng của chu kỳ ngày"),
-            f"quan hệ có ngưỡng: lúc 14:00, mỗi độ tăng thêm làm tải tăng {vn(slopes['zone1_load'][0])} (Z1) / "
-            f"{vn(slopes['zone3_load'][0])} (Z3) khi dưới {THRESHOLD}°, nhưng {vn(slopes['zone1_load'][1])} / "
-            f"{vn(slopes['zone3_load'][1])} khi từ {THRESHOLD}° trở lên. Mùa cũng gây nhiễu: Zone 3 tháng 7 trung "
-            f"bình {vn(jul.zone3_load)} ở {jul.temperature:.0f}°, tháng 9 chỉ {vn(sep.zone3_load)} dù vẫn "
-            f"{sep.temperature:.0f}°.",
-            f"Ridge với nhiệt độ thô không bắt được ngưỡng – B thử thêm max(0, nhiệt độ − {THRESHOLD}); RF tự học được "
-            "ngưỡng. Thời tiết có thể giúp Zone 3 nhiều nhất, nhưng đợt tăng tháng 7–8 có thể do dân số mùa hè chứ "
-            "không chỉ do nhiệt (B/D kiểm tra bằng thí nghiệm có/không thời tiết).")
-    fig.savefig(out, dpi=150)
-    plt.close(fig)
     return {"corr_at_fixed_hour": corr, "threshold": THRESHOLD,
             "slope_per_degree_at_14h_below_above": {z: [round(a), round(b)] for z, (a, b) in slopes.items()},
             "zone3_monthly": {str(k.date()): [round(v.zone3_load), round(v.temperature, 1)]
@@ -227,6 +233,31 @@ def ramadan_profile(dev, start=RAMADAN[0], end=RAMADAN[1]):
     ratio = (dev.loc[inside, "zone1_load"].groupby(dev.index[inside].hour).mean()
              / dev.loc[~inside, "zone1_load"].groupby(dev.index[~inside].hour).mean())
     return {"window": [start, end], "zone1_ratio_by_hour": ratio.round(3).to_dict()}
+
+
+def ramadan_stats(dev) -> dict:
+    """So sánh Ramadan với 30 ngày trước và sau; MAPE của cách chép tải hôm trước theo nhóm ngày."""
+    day = dev.index.normalize()
+    between = lambda a, b: (day >= a) & (day <= b)
+    periods = {"30_ngay_truoc": ("2017-04-27", "2017-05-26"), "ramadan": ("2017-05-27", "2017-06-26"),
+               "30_ngay_sau": ("2017-06-28", "2017-07-27")}
+    night, noon = dev.index.hour.isin([0, 1, 2, 3]), dev.index.hour.isin([13, 14, 15, 16])
+    table = {}
+    for name, (a, b) in periods.items():
+        inside = between(a, b)
+        night_mean = dev.loc[inside & night, LOAD_COLUMNS].mean()
+        table[name] = {"window": [a, b], "night_load": night_mean.round(1).to_dict(),
+                       "night_to_afternoon": (night_mean / dev.loc[inside & noon, LOAD_COLUMNS].mean())
+                       .round(3).to_dict()}
+    ape = (dev[LOAD_COLUMNS] - dev[LOAD_COLUMNS].shift(24)).abs() / dev[LOAD_COLUMNS] * 100
+    switch = day.isin(pd.to_datetime(["2017-05-27", "2017-06-27"]))
+    groups = {"2_ngay_chuyen_pha": switch,
+              "ramadan_con_lai": between("2017-05-28", "2017-06-26"),
+              "ngoai_ramadan": (day >= "2017-01-02") & ~between("2017-05-27", "2017-06-27")}
+    errors = {name: {"days": int(mask.sum() // 24), "all_hours": ape[mask].mean().round(2).to_dict(),
+                     "hours_0_3": ape[mask & night].mean().round(2).to_dict()}
+              for name, mask in groups.items()}
+    return {"periods": table, "day_prior_mape": errors}
 
 
 def feature_group_r2(dev) -> dict:
@@ -245,24 +276,36 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dev-end", help="Giờ đầu tiên của phần kiểm thử (do D chốt). Mặc định: 80%% lưới giờ.")
     args = parser.parse_args(argv)
-    dev, cut = load_development(args.dev_end)
-    out = ROOT / "reports/tetouan"
-    out.mkdir(parents=True, exist_ok=True)
+    dev, obs, cut = load_development(args.dev_end)
+    report_dir = ROOT / "reports/tetouan"
+    figure_dir = report_dir / "eda"
+    figure_dir.mkdir(parents=True, exist_ok=True)
+
+    figure_hourly_zones(dev, figure_dir / "eda_hourly_zones.png")
+    figure_weekday_weekend(dev, figure_dir / "eda_weekday_weekend.png")
+    figure_load_temperature(dev, figure_dir / "eda_temp_load.png")
+    figure_ramp_window(dev, figure_dir / "eda_ramp_window.png")
+    figure_wind(obs, figure_dir / "eda_wind.png")
+    figure_year_coverage(cut, figure_dir / "eda_year_coverage.png")
+
+    figure_ramadan(dev, figure_dir / "eda_ramadan.png")
+
     summary = {
         "development": {"start": str(dev.index.min()), "end": str(dev.index.max()), "hours": len(dev),
                         "first_test_hour": str(cut), "source": "--dev-end" if args.dev_end else "80% mặc định"},
-        "overview": figure_overview(dev, out / "eda_1_overview.png"),
-        **shared_figures(dev, out),
+        "overview": overview_stats(dev),
+        **shared_stats(dev),
         "hourly_profile": hourly_profile_stats(dev),
-        "weekday_weekend": figure_weekday_weekend(dev, out / "eda_3_weekday_weekend.png"),
-        "load_temperature": figure_load_temperature(dev, out / "eda_4_load_temperature.png"),
+        "weekday_weekend": weekday_weekend_stats(dev),
+        "load_temperature": load_temperature_stats(dev),
         "feature_groups": feature_group_r2(dev),
         "ramadan": ramadan_profile(dev),
+        "ramadan_compare": ramadan_stats(dev),
     }
-    write_json(out / "eda_summary.json", summary)
+    write_json(report_dir / "eda_summary.json", summary)
     print(f"Phần phát triển: {summary['development']['start']} -> {summary['development']['end']} "
           f"({len(dev):,} giờ; giờ test đầu tiên {cut}, nguồn: {summary['development']['source']})")
-    print("Đã ghi 6 hình eda_*.png và eda_summary.json vào reports/tetouan/")
+    print("Đã ghi 7 hình vào reports/tetouan/eda/ và eda_summary.json vào reports/tetouan/")
 
 
 if __name__ == "__main__":
