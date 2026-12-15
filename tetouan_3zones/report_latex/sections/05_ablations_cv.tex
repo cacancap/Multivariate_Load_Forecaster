@@ -1,29 +1,30 @@
 % !TEX root = ../main.tex
 % ==============================================================================
-% 05_ablations_cv.tex - Chuong 5: Hai Nghien cuu Ablation tren 4-fold CV
+% 05_ablations_cv.tex - Chuong 5: Nghien cuu Ablation tren 4-fold CV
 % ==============================================================================
-\chapter{Hai Nghiên cứu Ablation Chuyên sâu trên 4-fold CV (Holdout khóa kín)}
+\chapter{Nghiên cứu Ablation trên 4-fold CV}
 \label{chap:ablations}
 
-\section{Nghiên cứu Ablation 1: Can thiệp sự kiện Ramadan (\texttt{S0} vs \texttt{S1} vs \texttt{S2} vs \texttt{S3})}
+Mọi thử nghiệm tối ưu chiến lược xử lý sự kiện bất thường và lựa chọn hàm mất mát dưới đây đều được thực hiện khép kín trên 4-fold Expanding Window CV thuộc tập phát triển, trước khi mở khóa đánh giá tập Holdout.
+
+\section{Can thiệp sự kiện Ramadan (S0, S1, S2, S3)}
 \label{sec:ramadan_ablation}
-Để xử lý cú sốc Ramadan (Mục~\ref{sec:ramadan_eda}) mà không gây rò rỉ dữ liệu, mọi đặc trưng trễ \texttt{v3} đều được tính trước trên lưới giờ liên tục; sau đó mặt nạ can thiệp chỉ áp dụng thuần túy lên $(X_{\text{train}}, y_{\text{train}})$. Bốn chiến lược được kiểm chứng trên 4-fold CV (\texttt{outputs/ramadan\_ablation/ramadan\_cv\_ablation\_overall.csv}):
+Để xử lý cú sốc Ramadan (Mục~\ref{sec:ramadan_eda}) mà không làm gián đoạn chuỗi thời gian hay gây rò rỉ dữ liệu, toàn bộ các đặc trưng trễ của phiên bản v3 được tính trước trên lưới giờ liên tục; sau đó mặt nạ can thiệp chỉ áp dụng thuần túy lên tập huấn luyện $(X_{\text{train}}, y_{\text{train}})$ của từng fold. Bốn chiến lược được đối chứng trên 4-fold CV (Bảng~\ref{tab:ramadan_cv} và Hình~\ref{fig:ramadan_cv}):
 \begin{itemize}
-  \item \textbf{\texttt{S0\_keep\_all}:} Giữ nguyên toàn bộ tập Train (\texttt{avg\_train\_rows = 5,255}).
-  \item \textbf{\texttt{S1\_exclude\_ramadan\_train}:} Loại toàn bộ tháng Ramadan khỏi tập Train (\texttt{4,498.5} dòng).
-  \item \textbf{\texttt{S2\_exclude\_boundaries\_only}:} Chỉ loại các điểm gốc có \texttt{origin} hoặc \texttt{target} rơi vào vùng \textbf{6 ngày biên chuyển pha} (\texttt{26--28/05} lúc vào và \texttt{25--27/06} lúc thoát Ramadan), giữ nguyên phần lõi tháng Ramadan (\texttt{5,086} dòng, chỉ cắt \textbf{3.2\%} Train).
-  \item \textbf{\texttt{S3\_intervention\_dummy}:} Giữ nguyên dữ liệu + thêm 3 biến giả \texttt{is\_ramadan}, \texttt{is\_ramadan\_entry\_boundary}, \texttt{is\_ramadan\_exit\_boundary}.
+  \item \textbf{\texttt{S0\_keep\_all}:} Giữ nguyên toàn bộ tập huấn luyện (trung bình 5,255 mẫu mỗi fold).
+  \item \textbf{\texttt{S1\_exclude\_ramadan\_train}:} Loại toàn bộ tháng Ramadan khỏi tập huấn luyện (còn trung bình 4,499 mẫu).
+  \item \textbf{\texttt{S2\_exclude\_boundaries\_only}:} Chỉ loại các mẫu có gốc phát hành hoặc giờ đích rơi vào vùng 6 ngày biên chuyển pha (26--28/05 lúc vào và 25--27/06 lúc thoát Ramadan), giữ nguyên phần lõi tháng Ramadan (trung bình 5,086 mẫu, chỉ cắt 3.2\% dữ liệu).
+  \item \textbf{\texttt{S3\_intervention\_dummy}:} Giữ nguyên toàn bộ dữ liệu và bổ sung 3 biến giả (\texttt{is\_ramadan}, \texttt{is\_ramadan\_entry\_boundary}, \texttt{is\_ramadan\_exit\_boundary}).
 \end{itemize}
 
 \begin{table}[H]
   \centering
-  \caption{Kết quả đối chứng 4 chiến lược Ramadan trên 4-fold CV (207.360 cặp, nguồn: \texttt{outputs/ramadan\_ablation/}).}
+  \caption{Kết quả đối chứng 4 chiến lược Ramadan trên 4-fold CV (207,360 cặp dự báo--thực đo).}
   \label{tab:ramadan_cv}
   \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{l l r r r r r r r}
     \toprule
     \textbf{Mô hình} & \textbf{Chiến lược} & \textbf{Avg Train} & \textbf{MAE (kW)} & \textbf{RMSE (kW)} & \textbf{MAPE (\%)} & \textbf{$\Delta$ vs S0} & \textbf{MAPE 0h--3h} & \textbf{$\Delta$ 0h--3h} \\
-    \midrule
     \midrule
     \textbf{\color{HustNavy}\texttt{ensemble\_50\_50}} & \textbf{\color{HustNavy}\texttt{S2\_exclude\_boundaries\_only}} & 5,086 & \textbf{885.96} & \textbf{1,298.62} & \textbf{\color{HustNavy}3.6610\%} & \textbf{\color{HustNavy}-0.1632 pp} & \textbf{2.9921\%} & \textbf{-0.1348 pp} \\
     \texttt{ensemble\_50\_50} & \texttt{S1\_exclude\_ramadan\_train} & 4,499 & 932.79 & 1,340.88 & 3.8121\% & -0.0121 pp & 3.1801\% & +0.0532 pp \\
@@ -44,49 +45,48 @@
   \end{adjustbox}
 \end{table}
 
-\SafeFigure[0.92\linewidth]{outputs/ramadan_ablation/02_ramadan_ablation_cv_comparison.png}{Kết quả Ablation \texttt{S0..S3}: \texttt{S2\_exclude\_boundaries\_only} thắng tuyệt đối trên toàn bộ 3 mô hình và 3 Zones.}{fig:ramadan_cv}
+\SafeFigure[0.92\linewidth]{outputs/ramadan_ablation/02_ramadan_ablation_cv_comparison.png}{Kết quả đối chứng 4 chiến lược can thiệp Ramadan: phương án chỉ loại 6 ngày biên (S2) vượt trội trên cả ba mô hình và cả ba khu vực.}{fig:ramadan_cv}
 
-\noindent\textbf{Giải mã cơ chế tại sao \texttt{S2} thắng cả \texttt{S1} lẫn \texttt{S3}:}
+\noindent\textbf{Giải mã cơ chế vì sao S2 vượt trội cả S1 lẫn S3:}
 \begin{itemize}
-  \item \textbf{Loại trọn cả tháng (\texttt{S1}) làm hại nặng \texttt{Ridge} (\texttt{+0.1708 pp}):} Tháng Ramadan (cuối tháng 5 -- cuối tháng 6) trùng đúng giai đoạn chuyển mùa xuân--hè. Xóa trọn 30 ngày khiến \texttt{Ridge} mất mẫu nhiệt độ chuyển tiếp để ước lượng \texttt{load\_diff} mùa hè. Thực nghiệm kiểm chứng \texttt{Raw vs Residual} trên 4 horizons $(1, 6, 12, 24)$ cho thấy với \textbf{\texttt{Residual}}, giữa phần thân Ramadan tải ổn định ở nền mới nên \texttt{S1} gần như không mang lợi ích gì (\texttt{3.3596\% $\to$ 3.3515\%}, chỉ \texttt{-0.008 pp}) so với \texttt{Raw} (\texttt{xgboost} giảm mạnh \texttt{-0.290 pp}).
-  \item \textbf{Biến giả (\texttt{S3}) gây hỏng (\texttt{+0.0999 pp}):} Các giờ hậu kiểm CV/Holdout đều không phải Ramadan (cờ luôn $= 0$), nhưng đưa biến giả vào Train lại hút mất một phần trọng số khỏi đặc trưng lịch/trễ và tạo phương sai dư.
-  \item \textbf{Chỉ cắt biên (\texttt{S2}) giải quyết đúng nút thắt:} Ở 6 ngày biên vào/ra Ramadan, $\Delta y_{24\text{h}}$ bùng phát đột biến dương/âm hàng chục nghìn kW trong vài giờ, làm méo hệ số hồi quy L2 của \texttt{Ridge} (\texttt{3.748\%} vs \texttt{4.007\%}, \texttt{-0.258 pp}; riêng khung \texttt{0h--3h} giảm \texttt{-0.314 pp}). Chỉ cắt \texttt{3.2\%} dữ liệu biên giữ nguyên hoàn toàn chuỗi chuyển mùa cho \texttt{Ridge} lẫn \texttt{XGBoost}!
+  \item \textbf{Loại trọn cả tháng (S1) làm hại nhánh tuyến tính (+0.1708 pp):} Tháng Ramadan năm 2017 trùng đúng giai đoạn chuyển giao từ xuân sang hè. Việc xóa trọn 30 ngày khiến Ridge mất đi các mẫu nhiệt độ chuyển tiếp để ước lượng biến động tải mùa nóng. Ngoài ra, kiểm chứng đối chiếu giữa mục tiêu gốc và phần dư trên 4 tầm dự báo đại diện $(1, 6, 12, 24)$ cũng xác nhận rằng ở khung học phần dư, phần lõi tháng Ramadan tự cân bằng theo ngày hôm trước nên việc xóa cả tháng hầu như không còn mang lại lợi ích như khi dự báo mức tải gốc.
+  \item \textbf{Biến giả (S3) gây nhiễu (+0.0999 pp):} Vì tháng Ramadan không xuất hiện lại trên các tập đánh giá sau đó (các cờ luôn bằng 0), việc đưa thêm biến giả vào tập huấn luyện làm phân tán trọng số khỏi các đặc trưng lịch và trễ thông thường.
+  \item \textbf{Chỉ cách ly 6 ngày biên (S2) đánh trúng nút thắt:} Ở các ngày chuyển pha vào và thoát Ramadan, phần dư $\Delta y_{24\text{h}}$ bùng phát đột biến hàng chục nghìn kW trong vài giờ, làm méo hệ số hồi quy bình phương của Ridge. Chỉ cắt 3.2\% dữ liệu biên giúp khử sạch cú sốc này mà vẫn bảo toàn trọn vẹn chuỗi chuyển mùa cho cả Ridge và XGBoost.
 \end{itemize}
 
-\section{Kiểm định Laplace MLE, Hàm mất mát và \texttt{Hybrid-Loss}}
+\section{Kiểm định phân phối Laplace và tối ưu hàm mất mát}
 \label{sec:loss_ablation}
-Từ phát hiện độ nhọn cao ở Mục~\ref{sec:feature_audit}, phần này kiểm chứng giả thuyết phân phối trên \texttt{7,247} mẫu phần dư $\Delta y_{24\text{h}}$ của tập Development (bằng Maximum Likelihood Estimation -- AIC và kiểm định Kolmogorov--Smirnov, Bảng~\ref{tab:laplace_mle}).
+Từ phát hiện độ nhọn cao ở Mục~\ref{sec:feature_audit}, phần này kiểm chứng giả thuyết phân phối trên 7,247 mẫu phần dư $\Delta y_{24\text{h}}$ của tập phát triển bằng ước lượng hợp lý cực đại (AIC) và kiểm định Kolmogorov--Smirnov (Bảng~\ref{tab:laplace_mle}).
 
 \begin{table}[H]
   \centering
-  \caption[Kiểm định độ khớp phân phối Laplace vs Gaussian trên phần dư 24h]{Kiểm định độ khớp phân phối Laplace vs Gaussian trên phần dư $\Delta y_{24\text{h}}$ (Development set, $n = 7,247$/Zone, \texttt{outputs/loss\_ablation\_cv\_hybrid/laplace\_vs\_gaussian\_fit.csv}).}
+  \caption[Kiểm định độ khớp phân phối Laplace vs Gaussian trên phần dư 24h]{Kiểm định độ khớp phân phối Laplace và Gaussian trên phần dư $\Delta y_{24\text{h}}$ (tập phát triển, $n = 7,247$ mẫu mỗi khu vực).}
   \label{tab:laplace_mle}
   \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{l r r r r r r r l}
     \toprule
     \textbf{Khu vực} & \textbf{Kurtosis vượt chuẩn} & \textbf{Skew} & \textbf{Gaussian AIC} & \textbf{Laplace AIC} & \textbf{$\Delta$AIC (Gauss $-$ Lap)} & \textbf{Gauss KS} & \textbf{Laplace KS} & \textbf{Kết luận} \\
     \midrule
-    \texttt{zone\_1} & \textbf{4.717} & +0.051 & 130,858.9 & 128,798.7 & \textbf{+2,060.3} & 0.1150 & \textbf{0.0432} & \textbf{Laplace} \\
-    \texttt{zone\_2} & \textbf{4.189} & +0.363 & 129,994.8 & 128,107.1 & \textbf{+1,887.7} & 0.1271 & \textbf{0.0548} & \textbf{Laplace} \\
-    \texttt{zone\_3} & \textbf{5.868} & -0.410 & 120,412.5 & 118,501.8 & \textbf{+1,910.7} & 0.0967 & \textbf{0.0206} & \textbf{Laplace} \\
+    Zone 1 & \textbf{4.717} & +0.051 & 130,858.9 & 128,798.7 & \textbf{+2,060.3} & 0.1150 & \textbf{0.0432} & \textbf{Laplace} \\
+    Zone 2 & \textbf{4.189} & +0.363 & 129,994.8 & 128,107.1 & \textbf{+1,887.7} & 0.1271 & \textbf{0.0548} & \textbf{Laplace} \\
+    Zone 3 & \textbf{5.868} & -0.410 & 120,412.5 & 118,501.8 & \textbf{+1,910.7} & 0.0967 & \textbf{0.0206} & \textbf{Laplace} \\
     \bottomrule
   \end{tabular}
   \end{adjustbox}
 \end{table}
 
-Phân phối \textbf{Laplace} thắng tuyệt đối ở cả 3 khu vực với $\Delta\text{AIC}$ gần $+1,900$ đến $+2,060$ (vượt xa ngưỡng xác thực thống kê $> 10$), còn thống kê KS giảm \textbf{2.3 đến 4.7 lần}. Theo lý thuyết Maximum Likelihood Estimation, cực đại hóa hàm hợp lý Laplace tương đương với tối thiểu hóa \textbf{hàm mất mát \texttt{L1 (MAE)}} thay vì \texttt{L2 (MSE)}.
+Phân phối Laplace khớp vượt trội hơn hẳn phân phối chuẩn Gaussian trên cả ba khu vực với chênh lệch AIC từ $+1,887.7$ đến $+2,060.3$ (vượt xa ngưỡng ý nghĩa thống kê) và thống kê KS giảm từ 2.3 đến 4.7 lần. Theo lý thuyết ước lượng hợp lý cực đại, tối ưu mô hình dưới giả định nhiễu Laplace tương đương với việc tối thiểu hóa sai số tuyệt đối ($L_1$/MAE) thay vì bình phương ($L_2$/MSE).
 
-Thử nghiệm \textbf{14 cấu hình} trên 4-fold CV (đều áp dụng Ramadan \texttt{S2}) so sánh đơn mô hình (\texttt{L2}, \texttt{L1/MAE}, \texttt{Huber}) và 3 biến thể \textbf{\texttt{Hybrid-Loss (L2 Ridge + L1 Tree)}} (Bảng~\ref{tab:loss_ablation_cv}).
+Trên cơ sở đó, nhóm thực nghiệm đầy đủ 14 cấu hình trên 4-fold CV (đều áp dụng chiến lược Ramadan S2) để so sánh các mô hình đơn dưới ba hàm mất mát ($L_2$, $L_1$/MAE, Huber), các tổ hợp thuần mất mát và 3 biến thể tổ hợp lai Hybrid-Loss kết hợp tuyến tính $L_2$ với cây $L_1$ (Bảng~\ref{tab:loss_ablation_cv} và Hình~\ref{fig:laplace_fit}--\ref{fig:hybrid_cv}).
 
 \begin{table}[H]
   \centering
-  \caption{Đối chứng Hàm mất mát \& Hybrid-Loss trên 4-fold CV (\texttt{S2}, 207.360 cặp, nguồn: \texttt{outputs/loss\_ablation\_cv\_hybrid/}).}
+  \caption{Đối chứng đầy đủ 14 cấu hình hàm mất mát và Hybrid-Loss trên 4-fold CV (áp dụng S2, 207,360 cặp).}
   \label{tab:loss_ablation_cv}
   \begin{adjustbox}{max width=\linewidth}
   \begin{tabular}{l l r r r r r r r r r}
     \toprule
     \textbf{Model ID} & \textbf{Họ \& Loss} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAPE} & \textbf{Peak MAE} & \textbf{Timing} & \textbf{Normal} & \textbf{Type 1} & \textbf{Type 2} & \textbf{Type 3a} \\
-    \midrule
     \midrule
     \textbf{\color{HustNavy}\texttt{ens\_hybrid\_ridge\_hgb\_l1}} & \textbf{\color{HustNavy}Hybrid (Ridge L2 + HGB L1)} & 871.13 & \textbf{1,276.44} & \textbf{\color{HustNavy}3.5999\%} & 1,007.32 & 0.76h & 2.742\% & \textbf{7.926\%} & \textbf{11.151\%} & 3.597\% \\
     \texttt{ens\_hybrid\_3way} & Hybrid 3-way (L2 + L1) & \textbf{870.79} & 1,287.76 & 3.6054\% & \textbf{989.02} & \textbf{0.74h} & \textbf{2.682\%} & 8.235\% & 11.518\% & \textbf{3.525\%} \\
@@ -98,23 +98,25 @@ Thử nghiệm \textbf{14 cấu hình} trên 4-fold CV (đều áp dụng Ramada
     \texttt{xgb\_l1\_mae} & XGBoost (L1 / MAE) & 904.71 & 1,354.89 & 3.7623\% & \textbf{986.61} & 0.80h & 2.709\% & 8.987\% & 12.364\% & \textbf{3.500\%} \\
     \texttt{xgb\_huber} & XGBoost (Pseudo-Huber$^*$) & 921.98 & 1,371.18 & 3.8285\% & 1,016.81 & 0.77h & 2.867\% & 8.680\% & 12.143\% & 3.576\% \\
     \texttt{xgb\_l2\_mse} & XGBoost (L2 / MSE) & 933.16 & 1,383.30 & 3.8789\% & 1,026.96 & 0.81h & 2.927\% & 8.684\% & 12.156\% & 3.611\% \\
+    \texttt{ens\_huber} & Ensemble 50/50 (Huber) & 945.97 & 1,409.24 & 3.9344\% & 991.52 & 0.86h & 2.468\% & 10.723\% & 12.964\% & 3.676\% \\
+    \texttt{ens\_l1\_huber} & Ensemble 50/50 (L1 + Huber) & 951.80 & 1,424.16 & 3.9593\% & 990.80 & 0.86h & 2.437\% & 10.977\% & 13.185\% & 3.692\% \\
     \texttt{hgb\_l2\_mse} & HistGBM (L2 / MSE) & 962.73 & 1,416.34 & 4.0080\% & 1,076.43 & 0.83h & 3.138\% & 8.467\% & 11.921\% & 3.772\% \\
     \texttt{linear\_huber} & HuberRegressor ($\alpha=10$) & 1,107.81 & 1,665.37 & 4.5889\% & 1,109.83 & 1.06h & 2.614\% & 13.361\% & 14.459\% & 4.187\% \\
     \texttt{naive\_24h} & Baseline & 1,148.13 & 1,721.64 & 4.7626\% & 1,148.00 & 1.09h & 2.712\% & 13.812\% & 14.742\% & 4.330\% \\
     \bottomrule
   \end{tabular}
   \end{adjustbox}
-  \par\vspace{4pt}\footnotesize\textit{$^*$ \texttt{XGBRegressor(objective="reg:pseudohubererror")} mặc định dùng \texttt{huber\_slope=1.0}, sẽ bị sụp dự báo về 0 khi phần dư cỡ 1,000--2,000 kW; hệ thống đã đặt \texttt{huber\_slope = std(y\_train)} tính thuần trên tập Train từng fold để bảo toàn thang đo không rò rỉ.}
+  \par\vspace{4pt}\footnotesize\textit{$^*$ Hàm Pseudo-Huber mặc định dùng ngưỡng chuyển tiếp bằng 1.0 sẽ bị sụp dự báo khi phần dư ở thang nghìn kW; do đó hệ thống đặt ngưỡng bằng độ lệch chuẩn $\text{std}(y_{\text{train}})$ tính riêng trên tập huấn luyện của từng fold.}
 \end{table}
 
-\SafeFigure[0.92\linewidth]{outputs/loss_ablation_cv_hybrid/01_residual_laplace_vs_gaussian_fit.png}{Kiểm định độ khớp phân phối Laplace vs Gaussian trên phần dư $\Delta y_{24\text{h}}$ ($\Delta\text{AIC} \approx +2,000$).}{fig:laplace_fit}
-\SafeFigure[0.92\linewidth]{outputs/loss_ablation_cv_hybrid/02_loss_ablation_l2_vs_l1_vs_huber.png}{So sánh L2 vs L1 vs Huber trên từng nhánh mô hình: cây \texttt{L1} thắng đậm cây \texttt{L2}, nhưng \texttt{Linear Huber} gãy ở cú sốc.}{fig:loss_compare}
-\SafeFigure[0.92\linewidth]{outputs/loss_ablation_cv_hybrid/03_hybrid_loss_ensemble_cv.png}{Hiệu quả cộng hưởng của 3 biến thể \texttt{Hybrid-Loss} Ensemble vượt trội \texttt{ens\_l2} trên 4-fold CV.}{fig:hybrid_cv}
+\SafeFigure[0.92\linewidth]{outputs/loss_ablation_cv_hybrid/01_residual_laplace_vs_gaussian_fit.png}{Kiểm định độ khớp phân phối Laplace so với Gaussian trên phần dư $\Delta y_{24\text{h}}$.}{fig:laplace_fit}
+\SafeFigure[0.92\linewidth]{outputs/loss_ablation_cv_hybrid/02_loss_ablation_l2_vs_l1_vs_huber.png}{So sánh L2, L1 và Huber trên từng họ mô hình: nhánh cây L1 vượt trội L2, trong khi Linear Huber suy giảm mạnh ở ngày sốc.}{fig:loss_compare}
+\SafeFigure[0.92\linewidth]{outputs/loss_ablation_cv_hybrid/03_hybrid_loss_ensemble_cv.png}{Hiệu quả cộng hưởng của ba tổ hợp Hybrid-Loss vượt trội tổ hợp thuần L2 trên 4-fold CV.}{fig:hybrid_cv}
 
-\NoteBox[Ba phát hiện học thuật then chốt \& Quyết định khóa chọn mô hình trước Holdout]{%
+\NoteBox[Ba phát hiện chính và quyết định khóa mô hình trước Holdout]{%
   \begin{enumerate}
-    \item \textbf{Chuyển từ L2 sang L1 (MAE) cải thiện vượt bậc các mô hình cây:} \texttt{hgb\_l1\_mae} giảm mạnh từ \texttt{4.008\% $\to$ 3.743\%} (\texttt{-0.265 pp}, RMSE \texttt{-83.1 kW}); \texttt{xgb\_l1\_mae} giảm từ \texttt{3.879\% $\to$ 3.762\%} (\texttt{-0.117 pp}, RMSE \texttt{-28.4 kW}) và đạt Peak MAE đơn mô hình tốt nhất (\texttt{986.61 kW}). Do \texttt{L1} không phạt bình phương các ngày nhiễu dị biệt, mô hình cây bám sát phần lớn ngày thường (\texttt{Normal = 2.709\%--2.787\%}) và các cú ramp thông thường tốt hơn hẳn \texttt{L2}.
-    \item \textbf{Sự đánh đổi \texttt{L1 vs L2} và lý do \texttt{HuberRegressor} thất bại:} Trên nhánh tuyến tính, \texttt{HuberRegressor} ($\alpha = 10.0$) bị quá điều chuẩn nặng vì hàm mất mát dữ liệu Huber tăng tuyến tính theo chuẩn hóa $\sigma$ (nhỏ hơn nhiều bậc so với tổn thất bình phương của Ridge), khiến trọng số co về 0 (\texttt{4.589\%}, sụp ở Type 1 \texttt{13.361\%}). Trong khi đó, \texttt{linear\_l2\_ridge} lại là cấu hình mạnh nhất toàn bảng ở các kịch bản sốc chuyển pha (\texttt{Type 1 = 7.585\%}, \texttt{Type 2 = 10.538\%}) nhờ giữ độ nhạy cao với các tín hiệu biến động lớn.
-    \item \textbf{Khóa mô hình chính trên CV (\texttt{model\_selection\_locked.json}):} Theo đúng quy tắc khóa chọn đã định nghĩa trước trên CV (\textit{MAPE thấp nhất; trong ngưỡng 0.05 pp ưu tiên RMSE thấp hơn}), \textbf{\texttt{ens\_hybrid\_ridge\_hgb\_l1}} (\texttt{3.5999\%} MAPE, RMSE thấp nhất \textbf{1,276.44 kW}, đánh bại \texttt{ens\_l2} trên cả 3 Zones, Peak MAE và toàn bộ 5 kịch bản Stress-test) \textbf{được khóa làm mô hình chính trước khi mở Holdout Test}. Hai biến thể \texttt{ens\_hybrid\_3way} ($0.50\cdot\text{ridge} + 0.25\cdot\text{hgb\_l1} + 0.25\cdot\text{xgb\_l1}$) và \texttt{ens\_hybrid\_ridge\_xgb\_l1} được giữ làm cấu hình đối chứng.
+    \item \textbf{Chuyển sang hàm mất mát L1 (MAE) giúp nhóm mô hình cây cải thiện toàn diện:} HistGBM L1 giảm sâu từ 4.008\% xuống 3.743\% (-0.265 pp, RMSE giảm 83.1 kW); XGBoost L1 giảm từ 3.879\% xuống 3.762\% (-0.117 pp, RMSE giảm 28.4 kW) và đạt Peak MAE đơn mô hình tốt nhất (986.61 kW). Nhờ không khuếch đại bình phương các ngày nhiễu dị biệt, cây L1 bám sát phần lớn ngày thường và các nhịp tăng tải thông thường tốt hơn hẳn L2.
+    \item \textbf{Sự đánh đổi L1/Huber vs L2 trên nhánh tuyến tính:} Khi áp dụng Huber ($\alpha = 10.0$) cho hồi quy tuyến tính, tổn thất tuyến tính khiến phạt L2 bị quá điều chuẩn và làm mô hình mất lực kéo ở các pha chuyển chế độ (Type 1 tăng lên 13.361\%, kéo theo hai tổ hợp \texttt{ens\_huber} và \texttt{ens\_l1\_huber} tụt xuống 3.93\%--3.96\%). Ngược lại, RidgeCV dùng L2 lại chống sốc tốt nhất toàn bảng ở các kịch bản chuyển pha (Type 1 đạt 7.585\%, Type 2 đạt 10.538\%).
+    \item \textbf{Khóa mô hình chính trên CV:} Áp dụng quy tắc lựa chọn đã ấn định trước trên CV (MAPE thấp nhất; trong biên độ 0.05 pp ưu tiên RMSE nhỏ hơn), tổ hợp 2 nhánh \textbf{\texttt{ens\_hybrid\_ridge\_hgb\_l1}} (trung bình 50/50 giữa Ridge L2 và HistGBM L1, đạt 3.5999\% MAPE và RMSE thấp nhất 1,276.44 kW, thắng tổ hợp thuần L2 trên cả 3 khu vực lẫn 5 kịch bản Stress-test) được khóa làm mô hình chính trước khi mở Holdout Test. Hai tổ hợp còn lại là \texttt{ens\_hybrid\_3way} ($\frac{1}{3}(\hat{y}_{\text{ridge}} + \hat{y}_{\text{hgb\_l1}} + \hat{y}_{\text{xgb\_l1}})$) và \texttt{ens\_hybrid\_ridge\_xgb\_l1} được giữ làm đối chứng hậu kiểm.
   \end{enumerate}
 }
