@@ -1,0 +1,52 @@
+% !TEX root = ../main.tex
+% ==============================================================================
+% 01_problem.tex - Chuong 1: Bai toan, Muc tieu & Rang buoc nhan qua
+% ==============================================================================
+\chapter{Bài toán, Mục tiêu và Ràng buộc nhân quả}
+\label{chap:problem}
+
+\section{Bối cảnh vận hành}
+Trong vận hành lưới điện phân phối đô thị, phụ tải biến thiên liên tục theo nhịp sinh hoạt giờ trong ngày, ngày trong tuần, thời tiết và các sự kiện lịch -- văn hóa đặc thù. Dự báo chính xác cho cửa sổ \textbf{24 giờ tới} tại từng khu vực (\texttt{Zone 1}, \texttt{Zone 2}, \texttt{Zone 3}) phục vụ trực tiếp ba bài toán điều độ:
+
+\begin{itemize}
+  \item \textbf{Lập lịch huy động nguồn và dự phòng quay:} Hạn chế thiếu hụt công suất cục bộ vào giờ cao điểm buổi tối và giảm lãng phí phát điện vào vùng đáy rạng sáng.
+  \item \textbf{Cảnh báo sớm giờ đỉnh (Peak) và giờ tăng tải đột ngột (Ramp):} Hỗ trợ điều độ viên chuẩn bị phương án ứng phó khi hệ thống chuyển chế độ (ví dụ Chủ nhật sang Thứ 2 hoặc thay đổi thời tiết đột ngột).
+  \item \textbf{Kiểm soát chặt chẽ độ tin cậy nhân quả:} Đảm bảo mô hình hoàn toàn khả thi khi triển khai trực tuyến, không dựa vào thông tin tương lai.
+\end{itemize}
+
+\section{Phát biểu bài toán và 3 ràng buộc nhân quả}
+Tại mỗi mốc giờ tròn phát hành (\textit{origin time}) $T$, hệ thống dự báo đồng thời \textbf{24 giá trị phụ tải} cho từng khu vực tại các giờ đích (\textit{target time}) $T + h$ với bước dự báo (\textit{horizon}) $h \in \{1, 2, \dots, 24\}$:
+\[
+  \hat{y}_{T+1}, \; \hat{y}_{T+2}, \; \dots, \; \hat{y}_{T+24}
+\]
+
+Toàn bộ đặc trưng đầu vào và phép chuẩn hóa tuân thủ nghiêm ngặt 3 ràng buộc nhân quả:
+\begin{enumerate}
+  \item \textbf{Ràng buộc phụ tải:} Tại thời điểm phát hành $T$, chỉ được phép sử dụng các giá trị phụ tải tại $t \le T$ (bao gồm $y_T$, $y_{T-1}$, $y_{T+h-24}$, $y_{T+h-168}$ vì với $h \le 24$ ta luôn có $T+h-24 \le T$).
+  \item \textbf{Ràng buộc thời tiết trễ quan sát:} Toàn bộ biến khí tượng (\texttt{temp}, \texttt{humidity}, \texttt{wind\_speed}, \texttt{gen\_diffuse\_flows}, \texttt{diffuse\_flows}) đều áp dụng độ trễ quan sát $\le T$ (trong chuỗi đặc trưng giữ trễ an toàn từ $T-1\text{h}$ hoặc $T$), \textbf{tuyệt đối không sử dụng dự báo thời tiết tương lai (NWP)} tại $T+h$.
+  \item \textbf{Không nội suy nhãn và không rò rỉ thống kê:} Không nội suy nhân tạo nhãn thiếu; mọi scaler (\texttt{StandardScaler}), mã hóa (\texttt{OneHotEncoder}) và ngưỡng phân vị ($Q_{95}$, $Q_{90}$) chỉ được tính/fit trên tập Train của từng fold.
+\end{enumerate}
+
+\section{Quy ước tổng hợp dữ liệu giờ chuẩn \texttt{mean}}
+Từ chuỗi gốc tần suất 10 phút (\texttt{52.416} mẫu), hệ thống gom về lưới 1 giờ bằng phép lấy trung bình cộng:
+\[
+  \texttt{df\_hourly} = \texttt{df\_10min.resample("1h", closed="right", label="right").mean()}
+\]
+và lọc chỉ giữ các khung giờ có đủ trọn vẹn \texttt{6/6} mẫu 10 phút. Kết quả thu được chính xác \textbf{8.735 giờ liên tục} từ \texttt{2017-01-01 01:00:00} đến \texttt{2017-12-30 23:00:00} (\texttt{diff == 1h} 100\%, 0 \texttt{NaN}). Cách gắn nhãn này định nghĩa giá trị tại \texttt{14:00} là trung bình của 6 mốc \texttt{13:10, 13:20, 13:30, 13:40, 13:50, 14:00} -- hoàn toàn thuộc quá khứ và thời điểm \texttt{14:00}, bảo toàn độ tươi dữ liệu tại \texttt{HH:00} mà không nhìn trộm bất kỳ mẫu \texttt{14:10..14:50} nào của tương lai.
+
+\NoteBox[Đối chiếu phương pháp luận: Tổng hợp \texttt{mean} 6 mẫu (\texttt{closed='right', label='right'}) vs Lấy mẫu tức thời \texttt{HH:00}]{%
+  Trong quá trình khảo nghiệm tiền đề của nhóm, tồn tại hai quy ước rời rạc hóa chuỗi 10 phút về lưới 1 giờ: (1) lấy điểm tức thời tại đúng \texttt{HH:00} (cho \texttt{8.736} giờ), và (2) lấy trung bình cộng \texttt{mean} 6 mẫu kết thúc tại \texttt{HH:00} (\texttt{closed='right', label='right'}, cho \texttt{8.735} giờ). Mỗi lựa chọn mang đặc tính vật lý riêng:
+  \begin{itemize}
+    \item \textbf{Lấy điểm tức thời \texttt{HH:00}:} Bảo toàn biên độ đỉnh tức thời (\textit{instantaneous peak}) tại một khoảnh khắc 10 phút, nhưng nhạy với nhiễu đo đơn điểm hoặc dao động ngẫu nhiên trong một chu kỳ 10 phút.
+    \item \textbf{Tổng hợp \texttt{mean} 6 mẫu (\texttt{closed='right', label='right'}):} Triệt tiêu nhiễu ngẫu nhiên ở thang 10 phút, phản ánh đúng \textbf{điện năng tiêu thụ trung bình trong suốt giờ} (phù hợp bài toán lập lịch nguồn và thị trường điện theo giờ), đồng thời vẫn bảo toàn tính nhân quả nghiêm ngặt tại mốc \texttt{HH:00}. Do hiệu ứng làm mượt nhẹ 6 mẫu, biên độ cực đại giờ cao điểm và giờ đỉnh trung bình có thể dịch nhẹ so với điểm tức thời (\texttt{21h} thay vì \texttt{20h}).
+  \end{itemize}
+  Để đảm bảo tính nhất quán tuyệt đối trong so sánh khoa học, \textbf{toàn bộ báo cáo này thống nhất sử dụng luồng \texttt{mean} (8.735 giờ) làm chuẩn duy nhất} và \textbf{không trộn lẫn bất kỳ con số Validation/Test nào từ luồng tức thời \texttt{HH:00}}.
+}
+
+\section{Bốn câu hỏi nghiên cứu trọng tâm}
+\begin{enumerate}
+  \item Vì sao các mô hình chuẩn (\texttt{Ridge}, \texttt{Random Forest}, \texttt{HistGBM}) học trực tiếp trên đặc trưng tại gốc $T$ (\textbf{\texttt{v1}}) lại thua thảm \texttt{naive\_24h}, và việc kết hợp \textbf{target-aligned lags + học phần dư $\Delta y_{24\text{h}}$ (\texttt{v2})} cùng \textbf{thiết kế đặc trưng theo họ mô hình + \texttt{XGBoost} (\texttt{v3})} khắc phục điều đó như thế nào?
+  \item Đối với hiện tượng dịch chuyển nhịp sinh học tháng \textbf{Ramadan 2017}, nên giữ nguyên dữ liệu (\texttt{S0}), loại cả tháng (\texttt{S1}), gắn biến giả (\texttt{S3}), hay chỉ \textbf{cách ly 6 ngày biên chuyển pha (\texttt{S2})} trên tập Train?
+  \item Phân phối sai số/phần dư $\Delta y_{24\text{h}}$ tuân theo chuẩn Gaussian hay \textbf{Laplace} (đuôi nhọn)? Khi kết hợp tuyến tính \texttt{Ridge (L2)} với cây tăng cường \texttt{HistGBM / XGBoost (L1/MAE)} tạo thành \textbf{\texttt{Hybrid-Loss}}, hiệu ứng cộng hưởng giữa độ nhạy trung bình/đỉnh (L1) và độ bền chống sốc chuyển pha (L2) thể hiện ra sao?
+  \item Trên \textbf{Holdout Test 60 ngày cuối hoàn toàn độc lập}, chuỗi nâng cấp qua 3 mốc lớn \textbf{\texttt{S0-L2} $\to$ \texttt{S2-L2} $\to$ \texttt{S2-Hybrid-L1}} cải thiện bao nhiêu ở tổng thể, từng Zone, đỉnh 24h và Stress-test 5 kịch bản so với \texttt{naive\_24h}?
+\end{enumerate}

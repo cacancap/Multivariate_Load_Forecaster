@@ -1,0 +1,28 @@
+% !TEX root = ../main.tex
+% ==============================================================================
+% 07_conclusion.tex - Chuong 7: Ket luan, Han che & Huong phat trien
+% ==============================================================================
+\chapter{Kết luận, Hạn chế và Hướng phát triển}
+\label{chap:conclusion}
+
+\section{Bốn đóng góp cốt lõi của đồ án}
+\begin{enumerate}
+  \item \textbf{Chứng minh vai trò quyết định của \texttt{Feature Audit}, Target-aligned lags và Học phần dư (\texttt{v1 $\to$ v2 $\to$ v3}):} Trả lời trọn vẹn Câu hỏi 1 -- không phải cứ tăng độ phức tạp thuật toán là giảm được sai số; việc vá điểm mù $h=6..18$ bằng \texttt{target\_load\_lag24h/168h}, chuyển mục tiêu sang $\Delta y_{24\text{h}}$ (triệt tiêu OOR\% từ \texttt{17.61\% $\to$ 0.42\%}) và phân nhánh đặc trưng theo họ mô hình đã kéo 4-fold CV MAPE từ \textbf{8.449\% (\texttt{v1})} xuống \textbf{3.824\% (\texttt{v3 ensemble})}.
+  \item \textbf{Giải pháp can thiệp biên Ramadan tối giản (\texttt{S2\_exclude\_boundaries\_only}):} Trả lời Câu hỏi 2 -- chứng minh bằng kiểm định \texttt{Raw vs Residual} rằng học phần dư đã tự hấp thụ phần lõi Ramadan; chỉ cần loại đúng 6 ngày biên chuyển pha khỏi tập Train (\texttt{3.2\%} số dòng) là đủ giúp giảm sai số nhất quán trên cả CV (\texttt{3.824\% $\to$ 3.661\%}) lẫn Holdout (\texttt{3.597\% $\to$ 3.502\%}).
+  \item \textbf{Chứng minh thực nghiệm phân phối Laplace \& đề xuất \texttt{Hybrid-Loss (L2 + L1)}:} Trả lời Câu hỏi 3 -- kiểm định MLE xác nhận phần dư $\Delta y_{24\text{h}}$ tuân theo phân phối Laplace ($\Delta\text{AIC} \approx +2,000$), lý giải vì sao cây \texttt{L1} thắng đậm cây \texttt{L2} ở ngày thường/giờ đỉnh trong khi \texttt{Ridge L2} thống trị ngày chuyển pha (\texttt{Type 1/2}). Phép ghép \texttt{Hybrid-Loss} cộng hưởng trọn vẹn hai ưu điểm và thắng toàn diện trên cả CV (\texttt{3.5999\%}) lẫn Holdout (\texttt{3.487\%} khóa CV; \texttt{3.443\%--3.448\%} đối chứng hậu kiểm).
+  \item \textbf{Quy trình chống rò rỉ 2 pha mẫu mực \& sẵn sàng triển khai:} Toàn bộ ngưỡng đánh giá, nghiên cứu ablation và khóa lựa chọn đều hoàn tất trước khi mở Holdout 60 ngày cuối; pass \texttt{24/24} kiểm định nhân quả và tái nạp \texttt{144} tệp \texttt{.joblib} ở sai số \texttt{3.64e-12}.
+\end{enumerate}
+
+\section{Hạn chế hiện tại}
+\begin{itemize}
+  \item \textbf{Chiều dài chuỗi chỉ có 1 năm (2017):} Mỗi mùa và sự kiện Ramadan chỉ xuất hiện duy nhất một lần, khiến mô hình không thể học chu kỳ năm và buộc phải loại bỏ biến mùa dài hạn.
+  \item \textbf{Thiếu dự báo thời tiết tương lai (NWP) tại giờ đích $T+h$:} Do ràng buộc nhân quả chỉ dùng khí tượng quan sát trễ, ở các bước xa $h=12..24$ hoặc chiều tối nhiệt độ thay đổi nhanh (như \texttt{zone\_2} vào mùa đông), mô hình còn thiên lệch thiếu nhẹ tại đỉnh 24h (\texttt{Peak Bias $\approx -233\text{ kW}$}).
+  \item \textbf{Tỉ lệ phần trăm trên \texttt{Zone 3} mùa đông nhạy với mẫu số nhỏ:} Mức tải nền \texttt{zone\_3} giảm sâu về $\sim 12\text{ MW}$ cuối năm khiến cùng một sai số tuyệt đối ($\sim 620\text{ kW}$, nhỏ nhất 3 vùng) biểu hiện thành MAPE $\sim 5.1\%\text{--}5.2\%$.
+\end{itemize}
+
+\section{Hướng phát triển tiếp theo}
+\begin{enumerate}
+  \item \textbf{Bổ sung biến hiệu thời tiết và tích hợp dự báo NWP tại $T+h$:} Khi có API dự báo thời tiết theo giờ (Open-Meteo/ECMWF), tính $\widehat{\text{Temp}}_{T+h} - \text{Temp}_{T+h-24}$ để kích hoạt trực tiếp phản ứng nhiệt độ phi tuyến của từng khu vực vào giờ cao điểm.
+  \item \textbf{Trọng số Ensemble thích nghi theo mùa / nhánh 3 thành phần (\texttt{Ridge + HistGBM L1 + XGBoost L1}):} Khai thác sự trỗi dậy của \texttt{xgb\_l1\_v3\_weather} trong mùa lạnh (\texttt{3.443\%--3.448\%}) thông qua cơ chế trộn 3 thành phần hoặc điều chỉnh trọng số động trên cửa sổ trượt gần nhất (\textit{rolling recent CV}).
+  \item \textbf{Mở rộng Quantile Regression \& Tích hợp giao diện Demo Streamlit:} Huấn luyện thêm bộ dự báo dải phân vị $(Q_{10}, Q_{50}, Q_{90})$ phục vụ lập dự phòng quay theo rủi ro, đồng thời kết nối bộ \texttt{144} \texttt{.joblib} đã kiểm định vào ứng dụng trực quan hóa 24 giờ trên Streamlit.
+\end{enumerate}

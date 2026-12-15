@@ -1,0 +1,26 @@
+% !TEX TS-program = xelatex
+% !TEX encoding = UTF-8 Unicode
+\documentclass[12pt,a4paper,oneside]{report}
+
+\input{preamble.tex}
+\input{metadata.tex}
+
+\begin{document}
+
+% Trang bia chuan HUST - khong danh so trang
+\input{sections/00_cover.tex}
+
+% Tom tat dieu hanh, Muc luc, Danh muc hinh ve & bang bieu (danh so La Ma)
+\input{sections/00_abstract.tex}
+
+% Noi dung 7 chuong & Tai lieu tham khao (danh so A Rap)
+\input{sections/01_problem.tex}
+\input{sections/02_data_splits.tex}
+\input{sections/03_eda_audit.tex}
+\input{sections/04_evolution_v1_v3.tex}
+\input{sections/05_ablations_cv.tex}
+\input{sections/06_holdout_eval.tex}
+\input{sections/07_conclusion.tex}
+\input{sections/08_references.tex}
+
+\end{document}

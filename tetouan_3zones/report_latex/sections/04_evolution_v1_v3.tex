@@ -1,0 +1,76 @@
+% !TEX root = ../main.tex
+% ==============================================================================
+% 04_evolution_v1_v3.tex - Chuong 4: Tien hoa Thiet ke Dac trung & Mo hinh (v1->v3)
+% ==============================================================================
+\chapter{Tiến hóa Thiết kế Đặc trưng và Mô hình hóa (\texttt{v1 $\to$ v2 $\to$ v3})}
+\label{chap:evolution}
+
+\section{Kiến trúc 24 mô hình trực tiếp và cơ chế học phần dư}
+Với mỗi thuật toán và từng khu vực, hệ thống huấn luyện \textbf{24 mô hình độc lập} (mỗi bước $h \in \{1..24\}$ một bộ trọng số riêng), giúp:
+\begin{enumerate}
+  \item \textbf{Không tích lũy sai số đệ quy (\textit{error accumulation}):} Bước $h=24$ dự báo trực tiếp từ các quan sát thực tại $\le T$ thay vì lặp qua 23 dự báo trung gian.
+  \item \textbf{Chuyển dịch trọng số linh hoạt theo $h$:} Ở $h=1$, \texttt{load\_now} và \texttt{load\_diff\_1h} chi phối mạnh quán tính ngắn hạn; nhưng đến $h=24$, \texttt{load\_now} trùng với $y(T+h-24)$ (tức biến neo ngày hôm qua), trọng số lúc này dịch sang quán tính 24h và xu hướng tuần.
+\end{enumerate}
+
+Ở chế độ \textbf{học phần dư (\texttt{Residual Learning})}, thay vì dự báo trực tiếp $y_{T+h}$, mô hình học độ sai lệch so với tải cùng giờ hôm trước:
+\[
+  \Delta y_{T+h} = y_{T+h} - y_{T+h-24}, \qquad \hat{y}_{T+h} = y_{T+h-24} + \widehat{\Delta y}_{T+h}
+\]
+
+\section{Hành trình tiến hóa đặc trưng \texttt{v1 $\to$ v2 $\to$ v3}}
+\begin{itemize}
+  \item \textbf{Phiên bản \texttt{v1} (\texttt{src/features.py}):} Chỉ gồm 33 đặc trưng tính tại gốc $T$ (\texttt{load\_now}, các trễ từ $T$, rolling 24h, biến lịch đích \texttt{sin/cos} và thời tiết trễ) dự báo trực tiếp $y_{T+h}$. Vì thiếu \texttt{target\_load\_lag24h/168h} và không dùng residual, toàn bộ \texttt{v1} sụp đổ ở $h=6..18$ (\textbf{8.449\%--9.233\%}, thua sâu \texttt{naive\_24h = 4.763\%}).
+  \item \textbf{Phiên bản \texttt{v2} (\texttt{src/features\_v2.py}):} Bổ sung đúng 2 biến neo mục tiêu \textbf{\texttt{target\_load\_\allowbreak lag24h = y(T+h-24)}} và \textbf{\texttt{target\_load\_lag168h = y(T+h-168)}} (đều $\le T$ nhân quả) kết hợp mục tiêu \textbf{Residual $\Delta y_{24\text{h}}$}. Ngay lập tức \texttt{v2\_residual / base\_v2 / ridge} nhảy vọt xuống \textbf{4.445\%} (\texttt{-4.788 pp} so với \texttt{v1 ridge}, vượt \texttt{naive\_24h} \texttt{-0.317 pp}), nhưng các mô hình cây (\texttt{RF}, \texttt{HistGBM}) vẫn vướng \texttt{5.235\%--5.415\%} do còn giữ các biến trượt nền mùa (\texttt{load\_roll24\_mean/max/min}) và dùng chung một bảng đặc trưng với \texttt{Ridge}.
+  \item \textbf{Phiên bản \texttt{v3} (\texttt{src/features\_v3.py}, \texttt{src/models.py}):}
+  \begin{enumerate}
+    \item \textbf{Loại bỏ đồng thời:} cụm trượt mức nền \texttt{load\_roll24\_mean/max/min}, các biến dư thừa gây đa cộng tuyến trực tiếp và nhiễu \texttt{wind\_speed} ở nhánh base.
+    \item \textbf{Tách nhánh đầu vào chuyên biệt theo họ mô hình:}
+    \begin{itemize}
+      \item \textbf{Nhánh \texttt{Linear} (\texttt{RidgeCV}):} Biến đổi nội bộ trong pipeline \texttt{\_RidgeV3\allowbreak FeatureTransformer} gồm \texttt{OneHotEncoder(target\_hour)} (23 chiều, học hệ số riêng từng khung giờ thay vì cặp \texttt{sin/cos} đơn tần), bổ sung \texttt{target\_is\_sunday}, \texttt{target\_is\_monday}, \texttt{anchor\_is\_sunday} và \textbf{\texttt{cooling\_deg\_now = max(0, temp - 22)}} khi bật thời tiết.
+      \item \textbf{Nhánh \texttt{Tree} (\texttt{Random Forest}, \texttt{HistGBM}, \texttt{XGBoost}):} Giữ \texttt{target\_hour} dạng số nguyên $0..23$ (chia khối cao điểm chỉ bằng 1 nhát cắt), bổ sung \texttt{humidity\_diff\_24h} và \textbf{\texttt{target\_load\_lag24\_minus\_168}} (chênh lệch tuần tại đúng giờ đích $T+h$).
+    \end{itemize}
+    \item \textbf{Bổ sung \texttt{XGBoost} (\texttt{xgboost==3.4.1}):} Kết hợp tăng cường độ dốc có điều chuẩn L2/L1 (\texttt{max\_depth=5}, \texttt{learning\_rate=0.05}, \texttt{subsample=0.8}, \texttt{colsample\_bytree=0.8}).
+  \end{enumerate}
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Tổng hợp tiến hóa hiệu năng qua 3 vòng trên 4-fold CV (\texttt{207.360} cặp dự báo--thực đo, nguồn: \texttt{cv\_summary\_overall.csv}, \texttt{cv\_v2/iteration\_comparison.csv}, \texttt{cv\_v3/cv\_v3\_summary\_overall.csv}).}
+  \label{tab:evolution_v1_v3}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{c l l l r r r r}
+    \toprule
+    \textbf{Vòng} & \textbf{Target Mode} & \textbf{Feature Set} & \textbf{Model} & \textbf{MAE (kW)} & \textbf{RMSE (kW)} & \textbf{MAPE (\%)} & \textbf{Chênh vs \texttt{naive\_24h}} \\
+    \midrule
+    \texttt{v1} & \texttt{raw} & \texttt{base} & \texttt{ridge} & 2,261.58 & 2,784.57 & 9.233\% & +4.470 pp \\
+    \texttt{v1} & \texttt{raw} & \texttt{base} & \texttt{random\_forest} & 2,112.69 & 2,675.73 & 8.449\% & +3.686 pp \\
+    \midrule
+    \textit{Đối chứng} & \textit{Baseline} & \textit{Baseline} & \textbf{\texttt{naive\_24h}} & \textbf{1,148.13} & \textbf{1,651.64} & \textbf{4.763\%} & \textbf{0.000 pp} \\
+    \midrule
+    \texttt{v2} & \texttt{residual} & \texttt{base\_v2} & \texttt{random\_forest} & 1,358.24 & 1,796.84 & 5.415\% & +0.652 pp \\
+    \texttt{v2} & \texttt{residual} & \texttt{weather\_pruned\_v2} & \texttt{hist\_gbm} & 1,284.01 & 1,688.22 & 5.235\% & +0.472 pp \\
+    \texttt{v2} & \texttt{residual} & \texttt{base\_v2} & \texttt{ridge} & 1,103.02 & 1,443.56 & 4.445\% & -0.317 pp \\
+    \texttt{v3} & \texttt{residual} & \texttt{v3\_base} & \texttt{hist\_gbm} & 1,006.71 & 1,412.53 & 4.144\% & -0.618 pp \\
+    \texttt{v3} & \texttt{residual} & \texttt{v3\_base} & \texttt{random\_forest} & 992.16 & 1,392.23 & 4.095\% & -0.667 pp \\
+    \texttt{v3} & \texttt{residual} & \texttt{v3\_weather} & \texttt{ridge} & 983.81 & 1,322.10 & 4.014\% & -0.749 pp \\
+    \texttt{v3} & \texttt{residual} & \texttt{v3\_base} & \texttt{ridge} & 981.83 & \textbf{1,313.69} & 4.007\% & -0.756 pp \\
+    \texttt{v3} & \texttt{residual} & \texttt{v3\_weather} & \textbf{\texttt{xgboost}} & \textbf{972.29} & 1,382.25 & \textbf{3.997\%} & \textbf{-0.766 pp} \\
+    \midrule
+    \texttt{v3} & \texttt{residual} & \texttt{ridge\_base + xgb\_weather} & \textbf{\color{HustNavy}\texttt{ensemble\_50\_50}} & \textbf{934.98} & 1,365.68$^*$ & \textbf{\color{HustNavy}3.824\%} & \textbf{\color{HustNavy}-0.938 pp} \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+  \par\vspace{4pt}\footnotesize\textit{$^*$ Ở \texttt{cv\_summary\_overall} (\texttt{v1/v2/v3}), RMSE tổng hợp là trung bình RMSE theo nhóm (\texttt{zone}, \texttt{fold}) (\texttt{ridge\_v3\_base = 1,313.69}); còn ở các script bước sau (\texttt{ramadan\_ablation}, \texttt{loss\_ablation}), RMSE tổng hợp là pooled RMSE trên toàn bộ 207.360 cặp (\texttt{ridge\_v3\_base = 1,395.10}, \texttt{ensemble\_50\_50 = 1,365.68}). Luôn so sánh đúng cùng cách tính trong từng bảng.}
+\end{table}
+
+\SafeFigure[0.92\linewidth]{outputs/cv_v2/v1_vs_v2_overall_comparison.png}{So sánh hiệu năng tổng thể giữa \texttt{v1} và \texttt{v2} trên 4-fold CV.}{fig:v1_v2_overall}
+\SafeFigure[0.92\linewidth]{outputs/cv_v2/v1_vs_v2_mape_by_horizon.png}{MAPE theo bước dự báo $h=1..24$ giữa \texttt{v1} và \texttt{v2}: vá hoàn toàn điểm mù $h=6..18$.}{fig:v1_v2_horizon}
+\SafeFigure[0.92\linewidth]{outputs/cv_v3/v1_v2_v3_by_zone.png}{Tiến hóa sai số qua 3 vòng \texttt{v1 $\to$ v2 $\to$ v3} theo từng Zone.}{fig:v1_v2_v3_zone}
+\SafeFigure[0.92\linewidth]{outputs/cv_v3/v3_fold_recovery_and_horizon.png}{Hồi phục sai số theo từng Fold và theo Horizon ở \texttt{v3}: toàn bộ 8/8 cấu hình vượt \texttt{naive\_24h}.}{fig:v3_fold_horizon}
+
+Điểm đặc biệt ở \texttt{v3} là sự \textbf{bù trừ bổ sung giữa hai họ mô hình theo khu vực} (\texttt{cv\_v3\_summary\_by\_zone.csv}):
+\begin{itemize}
+  \item Trên \texttt{zone\_1} và \texttt{zone\_2} (tải đô thị -- dân dụng lớn, có hiệu ứng Chủ nhật rõ rệt), \textbf{\texttt{xgboost}} dẫn đầu với \texttt{3.240\%--3.285\%} (Z1) và \texttt{4.269\%--4.293\%} (Z2).
+  \item Ngược lại trên \textbf{\texttt{zone\_3}} (biến thiên mùa/nhiệt mạnh hơn, không giảm Chủ nhật), \textbf{\texttt{ridge\_v3\_base}} lại đạt \textbf{4.096\%} (so với \texttt{xgboost} \texttt{4.413\%} và \texttt{naive\_24h} \texttt{4.293\%}).
+\end{itemize}
+Chính sự bổ sung chéo này giải thích vì sao \textbf{\texttt{ensemble\_50\_50} = $0.5 \cdot \texttt{ridge\_v3\_base} + 0.5 \cdot \texttt{xgboost\_v3\_weather}$} đạt \textbf{3.824\%}, đánh bại cả hai mô hình thành phần tới \texttt{0.17--0.18 pp}!

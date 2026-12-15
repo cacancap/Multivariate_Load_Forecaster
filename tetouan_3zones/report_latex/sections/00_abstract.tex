@@ -1,0 +1,44 @@
+% !TEX root = ../main.tex
+% ==============================================================================
+% 00_abstract.tex - Tom tat dieu hanh, Muc luc, Danh muc hinh ve & bang bieu
+% ==============================================================================
+\pagenumbering{roman}
+\clearpage
+\thispagestyle{plain}
+\addcontentsline{toc}{chapter}{Tóm tắt điều hành}
+
+\begin{center}
+  {\Large\bfseries\color{HustNavy} TÓM TẮT ĐIỀU HÀNH (EXECUTIVE SUMMARY)}\par
+  \vspace{4pt}
+  {\color{HustTeal}\rule{0.55\linewidth}{0.9pt}}\par
+\end{center}
+\vspace{8pt}
+
+Đồ án xây dựng một hệ thống dự báo phụ tải điện đa bước hoàn chỉnh cho \textbf{24 giờ tiếp theo} ($h = 1 \dots 24$) tại thành phố Tetouan (Maroc) đồng thời trên cả \textbf{3 khu vực phân phối} (\texttt{zone\_1}, \texttt{zone\_2}, \texttt{zone\_3}), tuân thủ tuyệt đối các ràng buộc nhân quả thực tế và quy trình đánh giá chống rò rỉ dữ liệu 2 pha: \textbf{tất cả khai phá, kiểm toán đặc trưng, nghiên cứu ablation và khóa chọn mô hình đều chỉ thực hiện trên 4-fold Expanding Window CV} (\texttt{Development}), sau đó mới \textbf{mở khóa đánh giá trên Holdout Test 60 ngày cuối}.
+
+Xuất phát từ tệp SCADA 10 phút gốc của UCI ID 849 (\textbf{52.416} dòng, \texttt{01/01/2017 00:00} $\to$ \texttt{30/12/2017 23:50}), hệ thống chuẩn hóa sang \textbf{8.735 giờ liên tục} (\texttt{2017-01-01 01:00} $\to$ \texttt{2017-12-30 23:00}) bằng phép gom trung bình cộng \texttt{closed='right', label='right'} (chỉ giữ khung giờ đủ 6 mẫu), khắc phục lỗi khoảng trắng kép ở tên cột gốc và triển khai chia tập \texttt{4-fold Expanding Window CV $\times$ 30 ngày} + \texttt{Holdout Test 60 ngày} (\texttt{1.440} origins $\times$ \texttt{24h} = \texttt{34.560} cặp/zone) với khoảng đệm \textbf{\texttt{embargo = 25h}} ($\ge 24\text{h}$).
+
+Hành trình cải tiến khoa học qua \textbf{5 vòng thực nghiệm định lượng liên tiếp} cho thấy bước tiến rõ rệt và nhất quán từ CV đến Holdout:
+
+\begin{enumerate}
+  \item \textbf{Vòng \texttt{v1} (Đặc trưng tại gốc $T$, dự báo mức tải trực tiếp $y_{T+h}$):} Mô hình tốt nhất (\texttt{base / random\_forest}) chỉ đạt \textbf{8.449\%} MAPE trên 4-fold CV (\texttt{Ridge} đạt \texttt{9.233\%}), thua xa đối chứng ngây thơ \texttt{naive\_24h} (\textbf{4.763\%}).
+  \item \textbf{Kiểm toán Đặc trưng (\texttt{Feature Audit}) \& Vòng \texttt{v2} (Target-aligned lags + Residual $\Delta y_{24\text{h}}$):} Kiểm toán phát hiện 2 nguyên nhân chí mạng của \texttt{v1}: (i) điểm mù giữa ngày $h=6..18$ khiến $|\text{Spearman}|$ của \texttt{load\_now} sụp từ \texttt{0.934} xuống \texttt{0.169--0.215}, và (ii) dịch chuyển mức tải mùa hè (\texttt{fold\_1} Zone 3 có \texttt{17.61\%} nhãn nằm ngoài miền Train). Bổ sung neo mục tiêu \texttt{target\_load\_lag24h/168h} kết hợp học phần dư $\Delta y_{T+h} = y_{T+h} - y_{T+h-24}$ kéo OOR\% xuống \texttt{0.00\%--0.42\%} và đưa \texttt{v2\_residual / base\_v2 / ridge} xuống \textbf{4.445\%} CV MAPE (lần đầu thắng \texttt{naive\_24h}).
+  \item \textbf{Vòng \texttt{v3} (Chuyên biệt hóa theo họ mô hình + loại biến trượt + \texttt{XGBoost}):} Phân nhánh đặc trưng riêng cho Linear (\texttt{OneHot(target\_hour)} + \texttt{cooling\_deg\_now}) và Tree (\texttt{target\_hour} nguyên + \texttt{humidity\_diff\_24h} + \texttt{target\_load\_lag24\_minus\_168}), đồng thời loại bỏ cụm \texttt{load\_roll24\_mean/max/min} và \texttt{wind\_speed}, giúp toàn bộ \textbf{8/8} cấu hình vượt \texttt{naive\_24h}: \texttt{xgboost (v3\_weather)} đạt \textbf{3.997\%}, \texttt{ridge (v3\_base)} đạt \textbf{4.007\%} (RMSE thấp nhất \texttt{1,313.69 kW}) và \textbf{\texttt{ensemble\_50\_50}} giảm tiếp còn \textbf{3.824\%} CV MAPE.
+  \item \textbf{Nghiên cứu Ablation 1 -- Can thiệp biên Ramadan \texttt{S2}:} Đêm Ramadan 2017 (\texttt{27/05--26/06}) khiến tải \texttt{0h--3h} vọt $+39.95\%$ đến $+45.33\%$. Chiến lược \textbf{\texttt{S2\_\allowbreak exclude\_\allowbreak boundaries\_\allowbreak only}} (chỉ loại 6 ngày biên chuyển pha khỏi tập Train sau khi tính lag liên tục, cắt \texttt{3.2\%} dòng Train) giúp \texttt{ensemble\_50\_50} hạ từ \texttt{3.824\%} $\to$ \textbf{3.661\%} trên CV (\texttt{-0.163 pp}) và hạ Holdout từ \textbf{3.597\%} (\texttt{S0-L2}) $\to$ \textbf{3.502\%} (\texttt{S2-L2}).
+  \item \textbf{Nghiên cứu Ablation 2 -- Kiểm định Laplace MLE \& \texttt{Hybrid-Loss (L2 + L1)}:} Phần dư $\Delta y_{24\text{h}}$ mang độ nhọn vượt chuẩn cao (\textit{excess kurtosis} \texttt{4.19--5.87}) và khớp phân phối \textbf{Laplace} vượt trội Gaussian ($\Delta\text{AIC} = +1,887.7$ đến $+2,060.3$). Thay vì ép tất cả về L1, phương án \textbf{lai \texttt{Ridge L2} + \texttt{Tree L1 (MAE)}} dung hòa được độ nhạy vùng đỉnh/ngày thường của L1 và độ bền chống cú sốc chuyển pha của L2, đưa \textbf{\texttt{ens\_hybrid\_ridge\_hgb\_l1}} lên \textbf{\#1 CV} (\textbf{3.5999\%} MAPE, \textbf{1,276.44 kW} RMSE) để khóa làm mô hình chính.
+\end{enumerate}
+
+Trên \textbf{Holdout Test độc lập 60 ngày cuối} (\texttt{103.680} cặp dự báo--thực đo trên 3 Zones), \textbf{Mốc 3 (\texttt{S2-Hybrid-L1})} đạt \textbf{3.487\%} MAPE (\texttt{648.66 kW} MAE, \texttt{1,005.64 kW} RMSE, Peak MAE \texttt{689.13 kW}) với mô hình khóa từ CV (\texttt{ens\_hybrid\_ridge\_hgb\_l1}) -- giảm \textbf{-1.095 pp} so với \texttt{naive\_24h} (\texttt{4.582\%}, Peak MAE \texttt{950.25 kW}), đồng thời hai biến thể đối chứng hậu kiểm cùng nhánh đều đạt kết quả còn tốt hơn nhờ hiệu ứng mùa đông của \texttt{XGBoost L1}: \textbf{\texttt{ens\_hybrid\_3way}} đạt \textbf{3.448\%} (MAE \texttt{638.54 kW}, \textbf{RMSE 999.21 kW}, Peak MAE \texttt{676.95 kW}) và \textbf{\texttt{ens\_hybrid\_ridge\_xgb\_l1}} đạt \textbf{3.443\%} (\texttt{-1.140 pp}). Toàn bộ nhánh suy luận vượt qua kiểm định nhân quả \textbf{24/24 PASSED} và tái nạp \textbf{144} tệp \texttt{.joblib} với sai số tối đa \textbf{3.64e-12}.
+
+% Muc luc va Danh muc hinh/bang
+\clearpage
+\tableofcontents
+
+\clearpage
+\listoffigures
+
+\clearpage
+\listoftables
+
+\clearpage
+\pagenumbering{arabic}

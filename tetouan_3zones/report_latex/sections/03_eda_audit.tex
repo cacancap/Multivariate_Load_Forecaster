@@ -1,0 +1,106 @@
+% !TEX root = ../main.tex
+% ==============================================================================
+% 03_eda_audit.tex - Chuong 3: EDA & Kiem toan Dac trung (Development Set Only)
+% ==============================================================================
+\chapter{Khai phá Dữ liệu (EDA) và Kiểm toán Đặc trưng}
+\label{chap:eda_audit}
+
+\NoteBox[Kỷ luật chống rò rỉ dữ liệu]{%
+  Toàn bộ 4 biểu đồ EDA, bảng kiểm toán \texttt{Feature Audit} và phân tích Ramadan dưới đây \textbf{chỉ sử dụng tập Development} ($\le$ \texttt{2017-10-30 23:00}, \texttt{7,271} giờ). Tuyệt đối không truy cập bất kỳ giá trị nào của 60 ngày Holdout Test.
+}
+
+\section{Bốn quy luật EDA nền tảng (\texttt{outputs/eda\_dev/})}
+\label{sec:eda_rules}
+
+\SafeFigure[0.92\linewidth]{outputs/eda_dev/01_eda_hourly_zones.png}{Đường phụ tải trung bình 24h kèm dải IQR (Q25--Q75) của 3 Zone trên tập Development chuẩn \texttt{mean}.}{fig:eda_hourly}
+
+\begin{enumerate}
+  \item \textbf{Chu kỳ ngày rõ nét và độ dốc buổi tối:} Trên lưới chuẩn \texttt{mean} (Hình~\ref{fig:eda_hourly}), cả 3 khu vực đạt đáy vào rạng sáng (\texttt{zone\_1} tại \textbf{06h}: \texttt{23,524.4 kW}; \texttt{zone\_2} tại \textbf{06h}: \texttt{14,406.0 kW}; \texttt{zone\_3} tại \textbf{07h}: \texttt{12,504.2 kW}), tăng vọt từ 18h$\to$20h và đạt đỉnh tại \textbf{21h} (\texttt{zone\_1}: \texttt{44,849.9 kW}, \texttt{zone\_2}: \texttt{27,330.2 kW}, \texttt{zone\_3}: \texttt{27,786.4 kW}). Tỉ lệ đỉnh/đáy lần lượt đạt \textbf{1.91x}, \textbf{1.90x} và \textbf{2.22x}. Độ phi tuyến cao giữa các giờ đòi hỏi các họ mô hình phải mã hóa \texttt{target\_hour} phù hợp (\texttt{OneHot} cho \texttt{Ridge}, số nguyên $0..23$ cho cây quyết định).
+
+  \SafeFigure[0.95\linewidth]{outputs/eda_dev/02_eda_weekday_weekend.png}{Đường tải ngày thường (T2--T6) vs Thứ 7 vs Chủ nhật trên 3 Zone.}{fig:eda_dow}
+
+  \item \textbf{Chủ nhật tách biệt hoàn toàn với Thứ 7 -- hành vi Zone 3 khác biệt:} So với trung bình toàn tập Development (Hình~\ref{fig:eda_dow}), phụ tải \textbf{Chủ nhật} giảm rõ rệt ở \texttt{zone\_1} (\textbf{-4.82\%}, hay \texttt{-5.75\%} so với ngày thường T2--T6) và \texttt{zone\_2} (\textbf{-9.68\%}, hay \texttt{-11.83\%} so với ngày thường), trong khi \textbf{Thứ 7} gần như bám sát ngày thường (\texttt{zone\_1}: \texttt{-0.03\%}, \texttt{zone\_2}: \texttt{-2.36\%}). Riêng \textbf{\texttt{zone\_3}} không hề giảm tải cuối tuần (Thứ 7 \texttt{+1.21\%}, Chủ nhật \texttt{+0.47\%} so với TB kỳ). Điều này khẳng định việc gộp chung Thứ 7 và Chủ nhật thành một cờ \texttt{is\_weekend} sẽ làm nhiễu Thứ 7; cần tách riêng \texttt{target\_is\_sunday} và \texttt{target\_is\_monday} (ngày bật lại chế độ làm việc) cũng như \texttt{anchor\_is\_sunday} (để nhận diện mốc hôm qua là Chủ nhật).
+
+  \SafeFigure[0.95\linewidth]{outputs/eda_dev/03_eda_temp_load.png}{Quan hệ phụ tải -- nhiệt độ của Zone 1 tại 04:00, 14:00, 20:00 và điểm gãy khúc 22$^\circ$C tại 14:00.}{fig:eda_temp}
+
+  \item \textbf{Ngưỡng gãy khúc nhiệt độ tại 22$^\circ$C:} Khi cố định khung giờ để tách riêng ảnh hưởng của nhiệt độ khỏi chu kỳ ngày (Hình~\ref{fig:eda_temp}), tương quan Pearson của \texttt{zone\_1} với \texttt{temp} đạt $r = 0.738$ lúc \texttt{04:00}, $r = 0.561$ lúc \texttt{14:00} và $r = 0.313$ lúc \texttt{20:00}. Đáng chú ý nhất tại \texttt{14:00}, độ dốc tăng tải theo nhiệt độ gãy khúc mạnh khi vượt ngưỡng \textbf{22$^\circ$C}:
+  \begin{itemize}
+    \item \texttt{zone\_1}: từ \textbf{+77.9 kW/$^\circ$C} ($< 22^\circ$C) vọt lên \textbf{+505.7 kW/$^\circ$C} ($\ge 22^\circ$C, gấp \textbf{6.49} lần).
+    \item \texttt{zone\_2}: từ \textbf{+206.6 kW/$^\circ$C} lên \textbf{+612.9 kW/$^\circ$C} (gấp \textbf{2.97} lần).
+    \item \texttt{zone\_3}: từ \textbf{-105.3 kW/$^\circ$C} đảo chiều dựng đứng lên \textbf{+1,240.6 kW/$^\circ$C} khi vượt $22^\circ$C.
+  \end{itemize}
+  Do mô hình tuyến tính không tự biểu diễn được hàm gãy khúc này, biến bản lề \texttt{cooling\_deg\_now = max(0, temp - 22)} đóng vai trò thiết yếu cho nhánh \texttt{Ridge}.
+
+  \SafeFigure[0.92\linewidth]{outputs/eda_dev/04_eda_ramp_window.png}{Cửa sổ 24h quanh bước tăng 1h lớn nhất Zone 1 (\texttt{2017-05-07 20:00}) và cú chuyển pha Chủ nhật $\to$ Thứ 2 sáng \texttt{2017-05-08 09:00}.}{fig:eda_ramp}
+
+  \item \textbf{Cú sốc ramp 1h \& sự sụp đổ của \texttt{naive\_24h} vào sáng Thứ 2:} Trên tập Development (Hình~\ref{fig:eda_ramp}), bước tăng tải 1 giờ lớn nhất của \texttt{zone\_1} xảy ra lúc \textbf{\texttt{2017-05-07 20:00} (Chủ nhật)} với \textbf{+10,164.5 kW} trong một giờ. Tuy nhiên trong cửa sổ 24h quanh biến cố này (\texttt{07/05 10:00 $\to$ 08/05 09:00}), mô hình copy hôm trước \texttt{naive\_24h} lại sai nặng nhất vào \textbf{\texttt{2017-05-08 09:00} (sáng Thứ 2)} với mức lệch \textbf{5,590.0 kW} (\texttt{29,536.5 kW} thực đo vs \texttt{23,946.5 kW} của sáng Chủ nhật). Đây là động lực trực tiếp dẫn đến việc bổ sung \texttt{anchor\_is\_sunday} và \texttt{target\_is\_monday} trong bản thiết kế nâng cao.
+\end{enumerate}
+
+\noindent\textbf{Phát hiện bất thường cảm biến \texttt{wind\_speed} và đề xuất loại \texttt{load\_roll24\_mean/max}:}
+\begin{itemize}
+  \item \textbf{Bất thường \texttt{wind\_speed}:} Trong \texttt{7,271} giờ tập Development, \textbf{55.76\%} số giờ có \texttt{wind\_speed < 0.5} và \textbf{43.43\%} nằm ở mức \texttt{> 4.0}, chỉ có \textbf{0.81\%} rơi vào khoảng chuyển tiếp $[0.5, 4.0]$. Trung vị tháng 1--6 chỉ là \texttt{0.082} nhưng vọt lên \texttt{4.911} ở tháng 7--10 (tháng 7 có tới \texttt{93.95\%} giờ ở mức \texttt{> 4.0}). Khi kiểm tra tương quan với phụ tải: giá trị thô cho $r = 0.143 / 0.249 / 0.229$, nhưng sau khi khử trung bình theo từng $(\text{tháng}, \text{giờ})$ thì tương quan sụp về \textbf{-0.047 / -0.055 / +0.016} (trái với \texttt{temp} vẫn giữ tương quan dương \texttt{0.154} ở \texttt{zone\_3}). Do đó, \texttt{wind\_speed} nhiều khả năng phản ánh lỗi nhảy 2 bậc cảm biến/ghi dữ liệu đồng pha mùa hè chứ không phải quan hệ nhân quả, cần cân nhắc loại bỏ khỏi bộ thời tiết rút gọn.
+  \item \textbf{Bằng chứng về \texttt{load\_roll24\_mean} và \texttt{load\_roll24\_max}:} Trung bình trượt 24h mang mức tải nền dịch chuyển mạnh giữa tháng 7--9 và tháng 1--4 (\texttt{+13.30\%} ở Z1, \texttt{+23.93\%} ở Z2, \texttt{+28.73\%} ở Z3), đồng thời $r(\texttt{load\_roll24\_mean}, \texttt{load\_roll24\_max})$ cao ngất (\texttt{0.911}, \texttt{0.955}, \texttt{0.994}). Trong bài toán học phần dư, giữ các biến mức nền dư thừa dễ khiến cây quyết định chia nhánh theo mức nền mùa hè và mất tổng quát hóa sang mùa thu--đông.
+\end{itemize}
+
+\section{Kiểm toán Đặc trưng Định lượng (\texttt{Feature Audit})}
+\label{sec:feature_audit}
+Sau thất bại ban đầu ở vòng \texttt{v1} ($\text{MAPE} = 8.449\%$ vs $\texttt{naive\_24h} = 4.763\%$), hệ thống thực hiện kiểm toán định lượng 33 đặc trưng tại gốc $T$ trên tập Development (\texttt{outputs/feature\_audit/audit\_summary.md}), giải mã 4 gốc rễ (Bảng~\ref{tab:feature_audit}).
+
+\begin{table}[H]
+  \centering
+  \caption{Tổng hợp 4 phát hiện từ kiểm toán đặc trưng định lượng trên tập Development.}
+  \label{tab:feature_audit}
+  \small
+  \begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.6cm}}
+    \toprule
+    \textbf{Hạng mục} & \textbf{Phát hiện định lượng chính} & \textbf{Ý nghĩa thiết kế mô hình} \\
+    \midrule
+    \textbf{1. Điểm mù giữa ngày ($h=6..18$)} &
+    Tương quan $|\text{Spearman}|$ của \texttt{load\_now} với $y_{T+h}$ đạt \texttt{0.934} ở $h=1$ và \texttt{0.955} ở $h=24$, nhưng rơi tự do xuống \textbf{0.177 ($h=6$), 0.215 ($h=12$), 0.169 ($h=18$)}. Trong khi đó, ứng viên neo mục tiêu \textbf{\texttt{target\_load\_lag24h}} giữ ổn định \textbf{0.954--0.955} trên cả 24 bước! &
+    Nếu thiếu neo \texttt{target\_load\_lag24h = y(T+h-24)} và \texttt{target\_load\_lag168h}, mọi mô hình chỉ nhìn $y_T$ đều bị ``mù'' ở các bước trung gian. \\
+    \addlinespace
+    \textbf{2. Dịch chuyển mùa (OOR\%)} &
+    Ở \texttt{fold\_1} (train tháng 1--6, val tháng 7), tỉ lệ nhãn $y_{T+h}$ vượt ra ngoài biên Train (\textbf{OOR\%}) là \textbf{2.39\%} (Z1), \textbf{12.33\%} (Z2) và \textbf{17.61\%} (Z3). Khi chuyển sang phần dư $\Delta y_{24\text{h}}$, OOR\% giảm gần như bằng 0: \textbf{0.00\%} (Z1), \textbf{1.11\%} (Z2), \textbf{0.42\%} (Z3) -- TB 4 fold chỉ \texttt{0.00\% / 0.28\% / 0.10\%}. &
+    Cây quyết định (\texttt{RF}, \texttt{HistGBM}, \texttt{XGBoost}) không thể ngoại suy vượt biên Train khi dự báo \texttt{raw y}; học phần dư \textbf{bắt buộc} để triệt tiêu dịch chuyển mùa. \\
+    \addlinespace
+    \textbf{3. Đa cộng tuyến ($\text{VIF} = \infty$)} &
+    Tồn tại 8 tổ hợp tuyến tính chính xác ($R^2 = 1.0$, $\text{VIF} = \infty$) do giữ đồng thời \texttt{load\_now}, \texttt{lag1h}, \texttt{lag24h}, \texttt{diff\_1h}, \texttt{diff\_24h}, \texttt{temp\_now}, \texttt{temp\_lag24h}, \texttt{temp\_diff\_24h}; cộng thêm 26 cặp có $|r| \ge 0.85$ (\texttt{zone\_3\_now} vs \texttt{zone\_3\_lag24h} = \texttt{0.9884}). &
+    Cần điều chuẩn L2 (\texttt{RidgeCV}) hoặc tinh gọn/phân nhánh đặc trưng để tránh phân tán tầm quan trọng trên cây. \\
+    \addlinespace
+    \textbf{4. Đuôi nhọn phần dư $\Delta y_{24\text{h}}$} &
+    Phân phối phần dư $\Delta y_{24\text{h}}$ có tâm quanh 0 nhưng độ nhọn vượt chuẩn (\textit{excess kurtosis}) rất cao: \textbf{4.67} (Z1), \textbf{4.13} (Z2) và \textbf{5.80} (Z3) với tỷ lệ ngoại lai IQR \texttt{8.4\%--12.3\%}. &
+    Gợi ý mạnh rằng phần dư mang hình thái \textbf{Laplace} (đuôi dày) chứ không phải Gaussian $\to$ mở đường cho Ablation hàm mất mát L1/Huber ở Chương~\ref{chap:ablations}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\SafeFigure[0.92\linewidth]{outputs/feature_audit/01_target_raw_vs_residual_dist.png}{Feature Audit (1/5): Phân phối mục tiêu gốc $y_{T+h}$ so với phần dư $\Delta y_{24\text{h}}$ mang đuôi nhọn vượt chuẩn cao.}{fig:audit_dist}
+\SafeFigure[0.92\linewidth]{outputs/feature_audit/02_fold_shift_oor_comparison.png}{Feature Audit (2/5): Tỉ lệ vượt biên huấn luyện (OOR\%) giảm từ 17.61\% ở \texttt{fold\_1} Zone 3 xuống 0.42\% nhờ học phần dư.}{fig:audit_oor}
+\SafeFigure[0.92\linewidth]{outputs/feature_audit/03_relevance_heatmap_horizons.png}{Feature Audit (3/5): Bản đồ nhiệt $|\text{Spearman}|$ theo horizon $h=1..24$ vạch trần điểm mù $h=6..18$ của nhóm biến \texttt{v1}.}{fig:audit_rel}
+\SafeFigure[0.92\linewidth]{outputs/feature_audit/04_feature_collinearity_heatmap.png}{Feature Audit (4/5): Ma trận đa cộng tuyến giữa các đặc trưng tại gốc $T$.}{fig:audit_corr}
+\SafeFigure[0.92\linewidth]{outputs/feature_audit/05_zone_acf_168h.png}{Feature Audit (5/5): Hàm tự tương quan ACF đến độ trễ 168h xác nhận cực đại chu kỳ tại 24h, 48h và 168h.}{fig:audit_acf}
+
+\section{Phân tích chuyên sâu sự kiện Ramadan 2017}
+\label{sec:ramadan_eda}
+Năm 2017, tháng lễ Ramadan diễn ra từ \textbf{\texttt{27/05/2017} đến \texttt{26/06/2017}} (nằm trọn trong tập Train của cả 4 fold CV và Holdout). So sánh với 30 ngày liền trước (\texttt{27/04--26/05/2017}) trong \texttt{ramadan\_eda\_profile.csv} cho thấy sự đảo lộn nhịp sinh hoạt ban đêm (\textit{Suhoor}) vô cùng đặc trưng (Hình~\ref{fig:ramadan_profile} và Bảng~\ref{tab:ramadan_eda}).
+
+\SafeFigure[0.94\linewidth]{outputs/ramadan_ablation/01_ramadan_hourly_profile_3zones.png}{Hồ sơ phụ tải 24h trước Ramadan vs trong Ramadan 2017 trên 3 Zone (\texttt{outputs/ramadan\_ablation/}).}{fig:ramadan_profile}
+
+\begin{table}[H]
+  \centering
+  \caption[Biến động phụ tải khung giờ đêm 0h--3h trong Ramadan 2017]{Biến động phụ tải khung giờ đêm \texttt{0h--3h} trong Ramadan 2017 (\texttt{outputs/ramadan\_ablation/ramadan\_eda\_profile.csv}).}
+  \label{tab:ramadan_eda}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{l r r r l r}
+    \toprule
+    \textbf{Khu vực} & \textbf{TB 0h--3h Trước (kW)} & \textbf{TB 0h--3h Trong (kW)} & \textbf{Mức tăng 0h--3h} & \textbf{Đỉnh tăng 1 giờ cụ thể} & \textbf{TB $|\Delta 24\text{h}|$ Trước $\to$ Trong (kW)} \\
+    \midrule
+    \texttt{zone\_1} & 28,057.9 & 39,847.5 & \textbf{+43.27\%} & \texttt{03:00}: \textbf{+57.97\%} (\texttt{+14,412 kW}) & \texttt{585.8} $\to$ \textbf{965.3} \\
+    \texttt{zone\_2} & 17,099.3 & 23,694.6 & \textbf{+39.95\%} & \texttt{03:00}: \textbf{+54.34\%} (\texttt{+8,133 kW}) & \texttt{483.3} $\to$ \textbf{907.4} \\
+    \texttt{zone\_3} & 17,132.5 & 24,661.1 & \textbf{+45.33\%} & \texttt{03:00}: \textbf{+58.01\%} (\texttt{+8,793 kW}) & \texttt{396.8} $\to$ \textbf{496.6} \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+Trong ban ngày (\texttt{08:00--13:00}), phụ tải lại giảm nhẹ $-5.7\%$ đến $-15.8\%$ trước khi tăng sớm vào buổi chiều tối (\texttt{18:00--19:00}). Đặc biệt quan sát trị tuyệt đối phần dư 24 giờ $|\Delta 24\text{h}|$: dù mức tải nền ban đêm vọt lên hơn $+40\%$, nhưng khi bước vào \textbf{giữa tháng Ramadan}, ngày hôm nay khớp với ngày hôm qua đều là Ramadan nên $|\Delta 24\text{h}|$ vẫn hữu hạn; trái lại, toàn bộ cú sốc khổng lồ tập trung tại \textbf{vùng biên vào Ramadan (\texttt{27/05}) và thoát Ramadan (\texttt{26/06})} -- đây là manh mối dẫn tới thực nghiệm can thiệp biên ở Chương~\ref{chap:ablations}.

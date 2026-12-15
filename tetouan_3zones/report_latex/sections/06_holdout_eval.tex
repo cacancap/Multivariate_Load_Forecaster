@@ -1,0 +1,128 @@
+% !TEX root = ../main.tex
+% ==============================================================================
+% 06_holdout_eval.tex - Chuong 6: Danh gia Doc lap tren Holdout Test 60 Ngay
+% ==============================================================================
+\chapter{Đánh giá Độc lập trên Holdout Test 60 Ngày và Phân tích Sâu}
+\label{chap:holdout}
+
+Sau khi toàn bộ thiết kế đặc trưng (\texttt{v3}), chiến lược Ramadan (\texttt{S2}), hàm mất mát (\texttt{Hybrid-L1}) và lựa chọn mô hình chính (\texttt{ens\_hybrid\_ridge\_hgb\_l1}) được khóa cứng trên 4-fold CV, hệ thống tiến hành đánh giá 1 lần trên \textbf{60 ngày Holdout Test độc lập} (\texttt{2017-10-31 00:00 $\to$ 2017-12-29 23:00}, \texttt{1,440} cửa sổ 24h $\times$ 3 Zones = \texttt{103,680} cặp dự báo--thực đo).
+
+\section{Bảng tiến hóa 3 Mốc lớn trên Holdout Test (\texttt{S0-L2} \texorpdfstring{$\to$}{->} \texttt{S2-L2} \texorpdfstring{$\to$}{->} \texttt{S2-Hybrid-L1})}
+\label{sec:holdout_3milestones}
+
+\begin{table}[H]
+  \centering
+  \caption[Đối chiếu xuyên suốt 3 Mốc lịch sử trên Holdout Test 60 ngày cuối]{Đối chiếu xuyên suốt 3 Mốc lịch sử trên Holdout Test 60 ngày cuối (\texttt{outputs/holdout\_v3\_ramadan\_s2\_hybrid\_l1/holdout\_3milestones\_comparison.csv}).}
+  \label{tab:holdout_3milestones}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{l l r r r r c r r r r r r r}
+    \toprule
+    \textbf{Mốc thực nghiệm} & \textbf{Model ID} & \textbf{MAE} & \textbf{RMSE} & \textbf{MAPE} & \textbf{$\Delta$ vs Naive} & \textbf{Z1 / Z2 / Z3 (\%)} & \textbf{Peak MAE} & \textbf{Timing} & \textbf{Normal} & \textbf{Type 1} & \textbf{Type 2} & \textbf{Type 3a} & \textbf{Type 3b} \\
+    \midrule
+    \textbf{Baseline} & \texttt{naive\_24h} & 900.50 & 1,466.12 & \textbf{4.582\%} & 0.000 pp & 3.26 / 4.98 / 5.51 & 950.25 & 1.60h & 2.447\% & 15.279\% & 17.327\% & 4.176\% & 3.748\% \\
+    \textbf{Mốc 1 (S0-L2)} & \texttt{ensemble\_50\_50} & 679.71 & 1,033.14 & \textbf{3.597\%} & -0.985 pp & 2.46 / 3.16 / 5.17 & 715.84 & 1.17h & 2.610\% & 8.280\% & 11.752\% & 2.972\% & 2.872\% \\
+    \textbf{Mốc 2 (S2-L2)} & \texttt{ensemble\_50\_50} & 654.74 & 1,008.77 & \textbf{3.502\%} & -1.080 pp & 2.25 / 3.10 / 5.16 & 702.37 & 1.14h & 2.528\% & \textbf{8.129\%} & \textbf{11.640\%} & 2.941\% & 2.833\% \\
+    \textbf{\color{HustNavy}Mốc 3 (Khóa CV)} & \textbf{\color{HustNavy}\texttt{ens\_hybrid\_ridge\_hgb\_l1}} & 648.66 & 1,005.64 & \textbf{\color{HustNavy}3.487\%} & \textbf{\color{HustNavy}-1.095 pp} & 2.25 / 3.02 / 5.19 & 689.13 & 1.16h & 2.481\% & 8.289\% & 12.002\% & 2.920\% & 2.819\% \\
+    \textit{Mốc 3 (Hậu kiểm)} & \texttt{ens\_hybrid\_3way} & \textbf{638.54} & \textbf{999.21} & 3.448\% & -1.135 pp & \textbf{2.18 / 2.98} / 5.18 & \textbf{676.95} & \textbf{1.11h} & \textbf{2.403\%} & 8.455\% & 12.276\% & \textbf{2.867\%} & \textbf{2.773\%} \\
+    \textit{Mốc 3 (Hậu kiểm)} & \texttt{ens\_hybrid\_ridge\_xgb\_l1} & 643.53 & 1,002.67 & \textbf{3.443\%} & \textbf{-1.140 pp} & 2.26 / 3.00 / \textbf{5.07} & 683.28 & 1.15h & 2.418\% & 8.318\% & 11.947\% & 2.880\% & 2.774\% \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+Nhìn qua 3 mốc lịch sử (Bảng~\ref{tab:holdout_3milestones}), từng bước cải tiến được khóa chặt từ CV đều chứng minh giá trị bền vững trên tương lai độc lập:
+\begin{itemize}
+  \item \textbf{Mốc 1 $\to$ Mốc 2 (Can thiệp biên Ramadan \texttt{S2}):} Hạ thêm \textbf{-0.095 pp} MAPE (\texttt{3.597\% $\to$ 3.502\%}), giảm \texttt{-24.96 kW} MAE và \texttt{-24.38 kW} RMSE; trong đó thành phần \texttt{ridge\_v3\_base} đơn lẻ hưởng lợi rõ nhất từ \texttt{3.946\% $\to$ 3.723\%} (\texttt{-0.222 pp}).
+  \item \textbf{Mốc 2 $\to$ Mốc 3 (Hybrid-Loss \texttt{L2 + L1}):} Mô hình được khóa trước từ CV \textbf{\texttt{ens\_hybrid\_ridge\_hgb\_l1}} tiếp tục giảm thêm ở hầu hết chỉ số cốt lõi: MAPE xuống \textbf{3.487\%} (\texttt{-1.095 pp} so với \texttt{naive\_24h}), MAE giảm xuống \texttt{648.66 kW}, Peak MAE tụt tiếp từ \texttt{702.37 $\to$ 689.13 kW}, và đặc biệt \textbf{lần đầu tiến sát ngưỡng ngày thường của \texttt{naive\_24h}} (\texttt{Normal = 2.481\%} vs \texttt{2.447\%}).
+  \item \textbf{Đối chứng hậu kiểm (tính trung thực khoa học):} Do tuân thủ quy tắc không chọn lại mô hình theo Test, \texttt{ens\_hybrid\_ridge\_hgb\_l1} (\texttt{3.487\%}) là con số báo cáo chính thức. Tuy nhiên quan sát hậu kiểm cho thấy hai biến thể có mặt \textbf{\texttt{xgb\_l1\_v3\_weather}} tiến vượt bậc lên \textbf{3.443\%} (\texttt{ens\_hybrid\_ridge\_xgb\_l1}) và \textbf{3.448\%} (\texttt{ens\_hybrid\_3way}, đạt kỷ lục \textbf{RMSE < 1,000 kW} = \texttt{999.21 kW}, Peak MAE \texttt{676.95 kW}, Normal \texttt{2.403\%} $<$ \texttt{naive\_24h}).
+\end{itemize}
+
+\section{Phân tích theo Zone, Horizon \texorpdfstring{$h=1..24$}{h=1..24} và Vai trò thời tiết mùa đông}
+\label{sec:holdout_zone_horizon}
+
+\begin{table}[H]
+  \centering
+  \caption{Chi tiết kết quả Mốc 3 (\texttt{S2-Hybrid-L1}) trên Holdout Test theo tổng thể và từng khu vực (\texttt{outputs/holdout\_v3\_ramadan\_s2\_hybrid\_l1/}).}
+  \label{tab:holdout_by_zone}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{l c c c c r r}
+    \toprule
+    \textbf{Model ID} & \textbf{Overall MAE / RMSE / MAPE} & \textbf{\texttt{zone\_1} MAPE / MAE} & \textbf{\texttt{zone\_2} MAPE / MAE} & \textbf{\texttt{zone\_3} MAPE / MAE} & \textbf{Mean Bias (kW)} & \textbf{Under-pred (\%)} \\
+    \midrule
+    \midrule
+    \textbf{\color{HustNavy}\texttt{ens\_hybrid\_ridge\_hgb\_l1}} \textit{(Khóa CV)} & 648.66 / 1,005.64 / \textbf{\color{HustNavy}3.487\%} & 2.252\% / 637.91 & 3.024\% / 681.02 & 5.186\% / 627.04 & +42.36 & 48.1\% \\
+    \texttt{ens\_hybrid\_3way} \textit{(Hậu kiểm)} & \textbf{638.54} / \textbf{999.21} / 3.448\% & \textbf{2.180\%} / \textbf{617.59} & \textbf{2.981\%} / \textbf{671.57} & 5.181\% / 626.47 & \textbf{+15.07} & \textbf{49.6\%} \\
+    \texttt{ens\_hybrid\_ridge\_xgb\_l1} \textit{(Hậu kiểm)} & 643.53 / 1,002.67 / \textbf{3.443\%} & 2.256\% / 637.29 & 3.002\% / 679.68 & \textbf{5.070\%} / \textbf{613.63} & +27.96 & 48.6\% \\
+    \midrule
+    \texttt{xgb\_l1\_v3\_weather} & 651.58 / 1,020.98 / 3.537\% & 2.180\% / 618.82 & 3.051\% / 686.63 & 5.380\% / 649.29 & -39.52 & 53.2\% \\
+    \texttt{hgb\_l1\_v3\_base} & 682.19 / 1,045.61 / 3.721\% & 2.289\% / 653.08 & 3.165\% / 705.98 & 5.708\% / 687.53 & -10.72 & 52.0\% \\
+    \texttt{ridge\_v3\_base} & 707.39 / 1,060.36 / 3.723\% & 2.637\% / 744.93 & 3.264\% / 740.58 & 5.269\% / 636.67 & +95.44 & 45.2\% \\
+    \midrule
+    \texttt{naive\_24h} & 900.50 / 1,466.12 / 4.582\% & 3.259\% / 933.20 & 4.978\% / 1,103.86 & 5.510\% / 664.44 & +12.16 & 48.9\% \\
+    \texttt{naive\_168h} & 1,040.90 / 1,612.56 / 5.985\% & 3.085\% / 875.57 & 4.352\% / 979.83 & 10.519\% / 1,267.30 & +61.22 & 48.1\% \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\SafeFigure[0.92\linewidth]{outputs/holdout_v3_ramadan_s2_hybrid_l1/01_holdout_overall_by_zone.png}{Holdout MAPE tổng thể và phân tách theo 3 Zone (Mốc 3 \texttt{S2-Hybrid-L1}).}{fig:holdout_zone}
+\SafeFigure[0.92\linewidth]{outputs/holdout_v3_ramadan_s2_hybrid_l1/02_holdout_mape_by_horizon.png}{Đường cong Holdout MAPE theo bước dự báo $h=1..24$ trên 3 Zone (Mốc 3).}{fig:holdout_horizon}
+
+\noindent\textbf{Ba phân tích cơ chế nổi bật:}
+\begin{enumerate}
+  \item \textbf{Nghịch lý \texttt{Zone 3} (MAE nhỏ nhất nhưng MAPE cao nhất):} Trên Holdout Test (Bảng~\ref{tab:holdout_by_zone}, Hình~\ref{fig:holdout_zone}), \texttt{zone\_3} có MAE tuyệt đối \textbf{thấp nhất trong 3 vùng} (\texttt{613.63--627.04 kW}), nhưng MAPE lại ở mức \texttt{5.070\%--5.186\%} do mức phụ tải nền mùa đông tháng 11--12 của Zone 3 tụt xuống rất thấp ($\sim 12,000\text{--}13,500\text{ kW}$, bằng 1/3 đỉnh hè), làm thu hẹp mẫu số tỉ lệ phần trăm. Trong khi đó ở \texttt{zone\_1} và \texttt{zone\_2}, các mô hình Hybrid cắt giảm hơn \texttt{1.0--2.0 pp} MAPE so với \texttt{naive\_24h} (\texttt{2.18\%--2.25\%} vs \texttt{3.26\%}; \texttt{2.98\%--3.02\%} vs \texttt{4.98\%}).
+  \item \textbf{Vì sao \texttt{XGBoost L1} + thời tiết trỗi dậy trên Holdout mùa đông so với CV?} Ở 4-fold CV (tháng 7--10), \texttt{hgb\_l1\_v3\_base} (\texttt{3.743\%}) nhỉnh hơn nhẹ \texttt{xgb\_l1\_v3\_weather} (\texttt{3.762\%}); nhưng trên Holdout tháng 11--12, \texttt{xgb\_l1\_v3\_weather} (\texttt{3.537\%}) vượt \texttt{hgb\_l1\_v3\_base} (\texttt{3.721\%}) tới \textbf{0.184 pp} (đặc biệt trên \texttt{zone\_3}: \texttt{5.380\%} vs \texttt{5.708\%}). Nguyên nhân nằm ở cấu trúc thời tiết mùa đông (nhiệt độ thấp hơn ngưỡng $22^\circ$C, độ ẩm thay đổi mạnh theo \texttt{humidity\_diff\_24h}) kết hợp sự tương thích cao giữa hệ số điều chuẩn cây của \texttt{XGBoost} với \texttt{v3\_weather}.
+  \item \textbf{Động lực theo Horizon $h=1..24$:} Trên cả 3 vùng (Hình~\ref{fig:holdout_horizon}), sai số ở $h=1..4$ thấp đột biến nhờ quán tính \texttt{load\_now} và \texttt{load\_diff\_1h}, tăng dần đến vùng bình nguyên ở $h=10..20$ rồi giữ ổn định quanh ngưỡng trung bình mà không sụp đổ như \texttt{v1} nhờ sự có mặt của \texttt{target\_load\_lag24h} và \texttt{target\_load\_lag168h}.
+\end{enumerate}
+
+\section{Peak Error 24h và Stress-test 3 kịch bản trên Holdout Test}
+\label{sec:holdout_stress}
+Hệ thống đánh giá chất lượng vận hành thực tiễn qua \textbf{Peak Error theo cửa sổ 24h} (\texttt{1,440} cửa sổ/zone) và \textbf{Stress-test 5 lát cắt biến động}, với toàn bộ ngưỡng phân vị ramp ($Q_{95}$ tăng dương và $Q_{90}$ tuyệt đối) chỉ tính trên tập Train ($\le$ \texttt{2017-10-29 23:00}):
+\begin{itemize}
+  \item \texttt{zone\_1}: \texttt{Q95\_pos\_ramp = 4,844.27 kW}, \texttt{Q90\_abs\_ramp = 4,795.77 kW}
+  \item \texttt{zone\_2}: \texttt{Q95\_pos\_ramp = 3,057.72 kW}, \texttt{Q90\_abs\_ramp = 2,912.68 kW}
+  \item \texttt{zone\_3}: \texttt{Q95\_pos\_ramp = 3,590.99 kW}, \texttt{Q90\_abs\_ramp = 3,326.06 kW}
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Kết quả Peak Error 24h \& Stress-test 5 kịch bản trên Holdout Test Mốc 3 (\texttt{outputs/holdout\_v3\_ramadan\_s2\_hybrid\_l1/}).}
+  \label{tab:holdout_peak_stress}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{l r r r r r r r r r r}
+    \toprule
+    \textbf{Model ID} & \textbf{Peak MAE} & \textbf{$\Delta$ Peak} & \textbf{Peak MAPE} & \textbf{Peak Bias} & \textbf{Timing Err} & \textbf{Normal} & \textbf{Type 1} & \textbf{Type 2} & \textbf{Type 3a} & \textbf{Type 3b} \\
+    \midrule
+    \midrule
+    \textbf{\color{HustNavy}\texttt{ens\_hybrid\_ridge\_hgb\_l1}} \textit{(Khóa CV)} & 689.13 & -261.12 & 2.478\% & -232.96 & 1.16h & 2.481\% & 8.289\% & 12.002\% & 2.920\% & 2.819\% \\
+    \texttt{ens\_hybrid\_3way} \textit{(Hậu kiểm)} & \textbf{676.95} & \textbf{-273.30} & \textbf{2.444\%} & -228.31 & 1.11h & \textbf{2.403\%} & 8.455\% & 12.276\% & \textbf{2.867\%} & \textbf{2.773\%} \\
+    \texttt{ens\_hybrid\_ridge\_xgb\_l1} \textit{(Hậu kiểm)} & 683.28 & -266.96 & \textbf{2.444\%} & -237.44 & 1.15h & 2.418\% & 8.318\% & 11.947\% & 2.880\% & 2.774\% \\
+    \midrule
+    \texttt{xgb\_l1\_v3\_weather} & 686.16 & -264.09 & 2.501\% & -219.01 & \textbf{1.09h} & 2.427\% & 8.916\% & 12.881\% & 2.897\% & 2.823\% \\
+    \texttt{hgb\_l1\_v3\_base} & 728.80 & -221.45 & 2.685\% & \textbf{-210.05} & 1.18h & 2.667\% & 8.851\% & 12.980\% & 3.054\% & 3.007\% \\
+    \texttt{ridge\_v3\_base} & 752.57 & -197.68 & 2.664\% & -255.87 & 1.35h & 2.801\% & \textbf{8.045\%} & \textbf{11.233\%} & 3.168\% & 3.033\% \\
+    \midrule
+    \texttt{naive\_24h} & 950.25 & 0.00 & 3.241\% & -216.08 & 1.60h & 2.447\% & 15.279\% & 17.327\% & 4.176\% & 3.748\% \\
+    \texttt{naive\_168h} & 1,113.17 & +162.92 & 4.392\% & -66.21 & 1.13h & 5.398\% & 9.156\% & 16.541\% & 4.836\% & 4.658\% \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\SafeFigure[0.92\linewidth]{outputs/holdout_v3_ramadan_s2_hybrid_l1/03_holdout_peak_and_bias.png}{Peak MAE, sai lệch thời điểm đỉnh (Timing Error) và sai lệch có dấu (Bias) trên Holdout Mốc 3.}{fig:holdout_peak}
+\SafeFigure[0.92\linewidth]{outputs/holdout_v3_ramadan_s2_hybrid_l1/04_holdout_stress_test_3types.png}{Stress-test 5 kịch bản: mô hình Hybrid-Loss giảm tới $\sim$45\%--48\% sai số so với \texttt{naive\_24h} khi biến động mạnh.}{fig:holdout_stress}
+
+\noindent\textbf{Diễn giải bản chất vận hành (Bảng~\ref{tab:holdout_peak_stress}, Hình~\ref{fig:holdout_peak}--\ref{fig:holdout_stress}):}
+\begin{itemize}
+  \item \textbf{Cắt giảm mạnh Peak Error \& Timing Error:} So với \texttt{naive\_24h} (\texttt{950.25 kW}, lệch giờ đỉnh \texttt{1.60h}), các mô hình Hybrid giảm Peak MAE tới \textbf{261--273 kW} (còn \texttt{676.95--689.13 kW}) và kéo sai số thời điểm đỉnh xuống \textbf{1.11--1.16h} (\texttt{-0.44} đến \texttt{-0.49} giờ). Riêng ở \texttt{zone\_1}, Peak MAPE chỉ còn \textbf{1.55\%--1.57\%} (so với \texttt{2.60\%} của \texttt{naive\_24h}), độ lệch giờ đỉnh chỉ \textbf{0.54--0.57} giờ.
+  \item \textbf{Tại sao mô hình vẫn mang thiên lệch thiếu ở đỉnh (\texttt{Peak Bias $\approx -228$} đến \texttt{-233 kW})?} Phần lớn nguyên nhân nằm ở \texttt{zone\_2} (Under-pred tại đỉnh \texttt{70.1\%--72.1\%}), nơi đỉnh buổi tối tháng 11--12 tăng tốc gắt trong thời gian ngắn khi không có biến dự báo nhiệt độ/bức xạ tương lai tại giờ đỉnh $T+h$.
+  \item \textbf{Xác nhận đúng giả thuyết đánh đổi \texttt{L1 vs L2} từ CV ra Holdout:} Nhờ thành phần \texttt{ridge\_v3\_base} (L2 đạt \texttt{Type 1 = 8.045\%}, \texttt{Type 2 = 11.233\%}), các biến thể Hybrid-Loss giữ vững bản lĩnh trong các ngày chuyển chế độ (cắt giảm gần một nửa sai số so với \texttt{naive\_24h} \texttt{15.279\% / 17.327\%}), đồng thời kết hợp phần cây \texttt{L1} để kéo \texttt{Normal} và \texttt{Ramp (Type 3a/3b)} xuống sâu (\texttt{2.40\%--2.48\%} và \texttt{2.77\%--2.92\%}, giảm $\sim 30\%$ sai số ramp so với \texttt{naive\_24h} \texttt{4.176\%}).
+\end{itemize}
+
+\section{Kiểm chứng nhân quả \texttt{24/24 PASSED} và Tái lập triển khai \texttt{.joblib}}
+\label{sec:causality_reload}
+Trước khi kết thúc Bước 5C, hệ thống chạy tự động hai kiểm định kỹ thuật bắt buộc trên bộ mô hình Holdout cuối cùng (\texttt{outputs/holdout\_v3\_ramadan\_s2\_hybrid\_l1/saved\_models/}):
+\begin{enumerate}
+  \item \textbf{Kiểm định bất biến tương lai (\textit{Causality Future Mutation Check}):} Gây nhiễu ngẫu nhiên toàn bộ dữ liệu sau giờ phát hành $T$ trên đủ 24 bước dự báo $h=1..24$ cho cả 3 họ mô hình (\texttt{ridge}, \texttt{hist\_gbm\_l1}, \texttt{xgboost\_l1}). Kết quả: \textbf{24/24 PASSED} (sai lệch đặc trưng bằng \texttt{0.0}), khẳng định tuyệt đối không có rò rỉ dữ liệu tương lai.
+  \item \textbf{Đóng gói và kiểm chứng tái nạp mô hình:} Lưu trọn bộ \textbf{144 mô hình} (24 horizons $\times$ 3 Zones $\times$ 2 thành phần của mô hình khóa CV \texttt{ens\_hybrid\_ridge\_hgb\_l1}: 72 tệp \texttt{ridge\_v3\_base} + 72 tệp \texttt{hgb\_l1\_v3\_base}) dưới định dạng \texttt{.joblib} kèm đối chiếu dự báo nạp lại trên tập Test: sai số tuyệt đối lớn nhất \textbf{\texttt{max\_abs\_diff = 3.64e-12 < 1e-10}}, bảo đảm sẵn sàng 100\% cho suy luận thực tế và giao diện Demo ở bước tích hợp tiếp theo.
+\end{enumerate}

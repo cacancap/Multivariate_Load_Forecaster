@@ -1,0 +1,93 @@
+% !TEX root = ../main.tex
+% ==============================================================================
+% 02_data_splits.tex - Chuong 2: Du lieu, Kiem toan R1-R7 & Chia tap
+% ==============================================================================
+\chapter{Dữ liệu, Kiểm toán \texttt{R1--R7} và Chia tập Chuỗi thời gian}
+\label{chap:data}
+
+\section{Nguồn dữ liệu và khảo sát nguồn Việt Nam}
+Nghiên cứu sử dụng bộ dữ liệu \textbf{Power Consumption of Tetouan City} từ kho UCI Machine Learning Repository (ID 849; Salam \& El Hibaoui, 2018; giấy phép CC BY 4.0; SHA-256 tệp nguồn: \texttt{3c4bf684161180937043a9fb65701a83d44b740b0d42f0492b6e7aec57ddbbfe}).
+
+\begin{itemize}
+  \item \textbf{Phạm vi:} 3 lưới phân phối của thành phố Tetouan (Maroc) gồm \texttt{Zone 1} (trạm Quads), \texttt{Zone 2} (trạm Smir) và \texttt{Zone 3} (trạm Boussafou), đo bằng \textbf{kW}.
+  \item \textbf{Chuỗi gốc:} \texttt{52.416} bản ghi 10 phút từ \texttt{2017-01-01 00:00} đến \texttt{2017-12-30 23:50}.
+  \item \textbf{Khảo sát nguồn dữ liệu Việt Nam:} Nhóm đã kiểm tra khả năng khai thác dữ liệu tại Hà Nội và TP.HCM; dữ liệu khí tượng theo giờ (Open-Meteo ERA5, Meteostat) sẵn có và khớp \texttt{168/168} giờ thử nghiệm, tuy nhiên chưa có chuỗi phụ tải điện theo giờ cấp thành phố nào tại Việt Nam được công bố mở kèm tệp tải xuống hợp lệ (NSMO chỉ cung cấp dashboard tổng hợp ngày, HANOI-Res không có cột điện năng). Do đó Tetouan là lựa chọn chuẩn mực để bảo đảm minh bạch và tái lập hoàn toàn.
+\end{itemize}
+
+\section{Kiểm toán chất lượng \texttt{R1--R7} và sửa lỗi định dạng nguồn}
+Khi xây dựng bộ nạp \texttt{tetouan\_3zones/src/data.py}, quá trình kiểm tra schema CSV gốc phát hiện một bẫy định dạng thực tế: cột tiêu thụ của Zone 2 và Zone 3 trong file UCI chứa \textbf{2 dấu cách liên tiếp} (\texttt{Zone 2\ \ Power Consumption} và \texttt{Zone 3\ \ Power Consumption}), dễ gây lỗi \texttt{KeyError} nếu chuẩn hóa tên cột thiếu cẩn trọng. Bộ nạp ánh xạ chuẩn hóa 8 cột về \texttt{temp}, \texttt{humidity}, \texttt{wind\_speed}, \texttt{gen\_diffuse\_flows}, \texttt{diffuse\_flows}, \texttt{zone\_1}, \texttt{zone\_2}, \texttt{zone\_3}, sau đó chạy bộ kiểm toán \texttt{R1--R7} (Bảng~\ref{tab:r1_r7}).
+
+\begin{table}[H]
+  \centering
+  \caption{Quy tắc kiểm toán chất lượng dữ liệu \texttt{R1--R7} trên lưới 10 phút ($N = 52.416$).}
+  \label{tab:r1_r7}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{c l l r}
+    \toprule
+    \textbf{Mã} & \textbf{Tình huống kiểm toán} & \textbf{Cách xử lý} & \textbf{Số lần trên dữ liệu thật} \\
+    \midrule
+    \textbf{R1} & Thời gian không đọc được (\texttt{NaT}) & Bỏ dòng & \textbf{0} \\
+    \textbf{R2} & Mốc lệch lưới 10 phút (vd \texttt{00:05}) & Bỏ dòng & \textbf{0} \\
+    \textbf{R3} & Mốc trùng timestamp (giống hoặc xung đột) & Giữ 1 bản / đặt NaN nếu xung đột & \textbf{0} \\
+    \textbf{R4} & Ô trống, không phải số & Đặt NaN & \textbf{0} \\
+    \textbf{R5} & Vô hạn hoặc $\le 0$ / ngoài miền vật lý & Đặt NaN & \textbf{0} \\
+    \textbf{R6} & Mốc 10 phút bị thiếu trên lưới liên tục & Chèn mốc NaN & \textbf{0} \\
+    \textbf{R7} & Sự kiện vận hành đã kiểm chứng & \textbf{Giữ nguyên giá trị}, gắn cờ nhật ký & \textbf{173 mốc} \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Kiểm chứng đồng hồ \& DST:} Đỉnh đường bức xạ \texttt{gen\_diffuse\_flows} ổn định quanh \texttt{13:00--13:20} suốt 12 tháng; đường tải quanh các ngày chuyển giờ DST khớp tại độ lệch \texttt{0--10} phút nên không chỉnh dịch đồng hồ.
+  \item \textbf{Sự kiện \texttt{R7} (\texttt{zone12\_transfer\_20170420}):} Gắn cờ \texttt{173} mốc 10 phút (\texttt{20/04 12:10 $\to$ 21/04 17:00}) phản ánh đợt chuyển tải thực tế giữa Zone 1 và Zone 2; toàn bộ được giữ nguyên nhằm không che giấu cú sốc vận hành thật.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Thống kê mô tả lưới giờ chuẩn \texttt{mean} (8.735 giờ từ \texttt{2017-01-01 01:00} đến \texttt{2017-12-30 23:00}, nguồn: \texttt{outputs/eda\_dev/eda\_dev\_metrics.json}).}
+  \label{tab:desc_stats}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{l l r r r r r r r}
+    \toprule
+    \textbf{Biến chuẩn} & \textbf{Nhóm (Đơn vị)} & \textbf{Min} & \textbf{Q25} & \textbf{Trung vị} & \textbf{Q75} & \textbf{Max} & \textbf{Mean} & \textbf{Std} \\
+    \midrule
+    \texttt{zone\_1} & Phụ tải Zone 1 (kW) & 14,129.6 & 26,343.6 & 32,297.6 & 37,313.1 & 51,648.2 & 32,345.2 & 7,070.8 \\
+    \texttt{zone\_2} & Phụ tải Zone 2 (kW) & 8,688.4 & 16,981.2 & 20,804.1 & 24,689.9 & 36,059.6 & 21,042.2 & 5,166.8 \\
+    \texttt{zone\_3} & Phụ tải Zone 3 (kW) & 6,132.1 & 13,165.7 & 16,413.5 & 21,691.2 & 47,086.2 & 17,835.7 & 6,592.0 \\
+    \texttt{temp} & Nhiệt độ ($^\circ$C) & 3.64 & 14.41 & 18.79 & 22.87 & 39.77 & 18.81 & 5.81 \\
+    \texttt{humidity} & Độ ẩm (\%) & 12.34 & 58.34 & 69.93 & 81.33 & 94.75 & 68.26 & 15.47 \\
+    \texttt{wind\_speed} & Tốc độ gió (km/h)$^*$ & 0.055 & 0.078 & 0.086 & 4.915 & 5.982 & 1.960 & 2.341 \\
+    \texttt{gen\_diffuse\_flows} & Bức xạ GHI (W/m$^2$) & 0.019 & 0.064 & 9.685 & 325.73 & 946.17 & 182.72 & 260.79 \\
+    \texttt{diffuse\_flows} & Bức xạ DHI (W/m$^2$) & 0.038 & 0.125 & 8.456 & 105.53 & 869.67 & 75.04 & 119.68 \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+  \par\vspace{4pt}\footnotesize\textit{$^*$ \texttt{wind\_speed} mang dị thường 2 bậc nhảy vọt giữa $< 0.5$ và $> 4.0$, được phân tích chi tiết ở Mục~\ref{sec:eda_rules}.}
+\end{table}
+
+\section{Chia tập Chuỗi thời gian chống rò rỉ (Expanding Window CV + Holdout Test)}
+Vì chuỗi phụ tải có tự tương quan rất cao (ACF \texttt{1h} từ \texttt{0.918} đến \texttt{0.950}), việc chia ngẫu nhiên sẽ gây rò rỉ tương lai trực tiếp. Hệ thống áp dụng kiến trúc chia tập một chiều tại \texttt{tetouan\_3zones/src/splits.py} với ràng buộc cứng \textbf{\texttt{gap = 25h}}: vì mỗi origin \texttt{train\_end} kéo theo nhãn xa nhất ở \texttt{train\_end + 24h}, nên khoảng cách tối thiểu 25h giữa \texttt{train\_end} và \texttt{val\_start} bảo đảm tập Train và tập Eval không giao nhau trên bất kỳ giờ đích nào (Bảng~\ref{tab:splits}).
+
+\begin{table}[H]
+  \centering
+  \caption{Ranh giới chính xác của 4 fold Expanding Window CV và Holdout Test 60 ngày (\texttt{validate\_splits: PASSED}).}
+  \label{tab:splits}
+  \begin{adjustbox}{max width=\linewidth}
+  \begin{tabular}{l l r c l r r}
+    \toprule
+    \textbf{Khối} & \textbf{\texttt{train\_start} $\to$ \texttt{train\_end}} & \textbf{Train (\texttt{origin})} & \textbf{Gap} & \textbf{\texttt{val\_start} $\to$ \texttt{val\_end}} & \textbf{Eval (\texttt{origin})} & \textbf{Số cặp (3Z $\times$ 24h)} \\
+    \midrule
+    \texttt{fold\_1} & \texttt{2017-01-01 01:00} $\to$ \texttt{2017-06-30 23:00} & 4,343h & 25h & \texttt{2017-07-02 00:00} $\to$ \texttt{2017-07-31 23:00} & 720h (30 ngày) & 51,840 \\
+    \texttt{fold\_2} & \texttt{2017-01-01 01:00} $\to$ \texttt{2017-07-30 23:00} & 5,063h & 25h & \texttt{2017-08-01 00:00} $\to$ \texttt{2017-08-30 23:00} & 720h (30 ngày) & 51,840 \\
+    \texttt{fold\_3} & \texttt{2017-01-01 01:00} $\to$ \texttt{2017-08-29 23:00} & 5,783h & 25h & \texttt{2017-08-31 00:00} $\to$ \texttt{2017-09-29 23:00} & 720h (30 ngày) & 51,840 \\
+    \texttt{fold\_4} & \texttt{2017-01-01 01:00} $\to$ \texttt{2017-09-28 23:00} & 6,503h & 25h & \texttt{2017-09-30 00:00} $\to$ \texttt{2017-10-29 23:00} & 720h (30 ngày) & 51,840 \\
+    \midrule
+    \textbf{Tổng CV} & \textit{4 folds $\times$ 30 ngày (Tháng 7 -- 10)} & \textit{4,343h $\to$ 6,503h} & \textbf{25h} & \texttt{2017-07-02} $\to$ \texttt{2017-10-29} & \textbf{2,880h} & \textbf{207,360} \\
+    \textbf{Holdout Test} & \texttt{2017-01-01 01:00} $\to$ \texttt{2017-10-29 23:00} & \textbf{7,247h} & \textbf{25h} & \texttt{2017-10-31 00:00} $\to$ \texttt{2017-12-29 23:00} & \textbf{1,440h (60 ngày)} & \textbf{103,680} \\
+    \bottomrule
+  \end{tabular}
+  \end{adjustbox}
+\end{table}
+
+\noindent\textit{Lưu ý warm-up:} Do các đặc trưng trễ tuần (\texttt{168h}) và sai phân dài nhất yêu cầu tối đa \texttt{168--192h} đầu năm để khởi tạo đầy đủ, số giờ huấn luyện hiệu dụng ở cuối Holdout với \texttt{v3} là \texttt{7,079} giờ (\texttt{S0}) và \texttt{6,910} giờ sau khi loại 6 ngày biên Ramadan (\texttt{S2}). Biên tối đa của tập Development phục vụ EDA \& Feature Audit bị chặn cứng trước \texttt{holdout\_split.val\_start} (\texttt{2017-01-01 01:00} $\to$ \texttt{2017-10-30 23:00}, tổng cộng \textbf{7,271 giờ}).

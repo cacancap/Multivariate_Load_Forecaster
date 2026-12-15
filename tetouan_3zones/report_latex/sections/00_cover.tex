@@ -1,0 +1,94 @@
+% !TEX root = ../main.tex
+% ==============================================================================
+% 00_cover.tex - Trang bia chuan ĐHBKHN (vien doi TikZ + logo HUST + bang Nhom 3)
+% ==============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+
+% Khung vien doi trang nha bang TikZ (mau HustNavy)
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=2.2pt, color=HustNavy]
+    ($(current page.north west)+(2.2cm,-1.6cm)$)
+    rectangle
+    ($(current page.south east)+(-1.6cm,1.6cm)$);
+  \draw[line width=0.7pt, color=HustTeal]
+    ($(current page.north west)+(2.38cm,-1.78cm)$)
+    rectangle
+    ($(current page.south east)+(-1.78cm,1.78cm)$);
+\end{tikzpicture}
+
+% Tang le trai phan than bia sao cho can doi ben trong khung vien
+\begin{center}
+  \vspace*{0.2cm}
+  {\fontsize{13.5}{16}\selectfont\bfseries\color{HustNavy}\UniversityName\par}
+  \vspace{4pt}
+  {\fontsize{12}{15}\selectfont\bfseries\color{HustTeal}\SchoolName\par}
+  \vspace{6pt}
+  {\color{HustNavy}\rule{0.42\linewidth}{0.8pt}}\par
+  \vspace{0.55cm}
+
+  % Vi tri logo ĐHBKHN: tu dong hien thi neu co assets/logo_hust.png
+  \IfFileExists{assets/logo_hust.png}{%
+    \includegraphics[height=2.8cm]{assets/logo_hust.png}\par
+  }{%
+    \begin{tikzpicture}
+      \node[
+        draw=HustRed,
+        dashed,
+        line width=0.9pt,
+        rounded corners=4pt,
+        fill=RowAlt,
+        inner sep=10pt,
+        minimum width=5.6cm,
+        minimum height=2.5cm,
+        align=center
+      ] {
+        {\bfseries\color{HustRed}\small VỊ TRÍ LOGO ĐHBKHN (ĐỎ)}\\
+        {\footnotesize\color{TextDark} Đặt ảnh tại \texttt{assets/logo\_hust.png}}\\
+        {\footnotesize\color{HustTeal} rồi chạy lại \texttt{.\textbackslash build.ps1}}
+      };
+    \end{tikzpicture}\par
+  }
+
+  \vspace{0.65cm}
+  {\fontsize{15}{18}\selectfont\bfseries\color{HustNavy}\ReportHeader\par}
+  \vspace{6pt}
+  {\fontsize{12}{15}\selectfont\itshape\color{HustTeal}Môn học: \CourseName\par}
+
+  \vspace{0.55cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=RowAlt,
+    colframe=HustNavy,
+    boxrule=0.8pt,
+    leftrule=3pt,
+    arc=3pt,
+    top=10pt,
+    bottom=10pt,
+    left=12pt,
+    right=12pt,
+    width=0.92\linewidth
+  ]
+    \centering
+    {\fontsize{14}{19}\selectfont\bfseries\color{HustNavy}\ReportTitle\par}
+    \vspace{7pt}
+    {\small\itshape\color{TextDark}\ReportSubtitle\par}
+  \end{tcolorbox}
+
+  \vspace{0.55cm}
+  \begin{flushleft}
+    \hspace*{0.04\linewidth}%
+    \begin{minipage}{0.92\linewidth}
+      \textbf{\color{HustNavy}Giảng viên hướng dẫn:} \InstructorName \\[4pt]
+      \textbf{\color{HustNavy}Nhóm thực hiện:} \GroupName
+    \end{minipage}
+  \end{flushleft}
+
+  \vspace{0.25cm}
+  \GroupMembersTable
+
+  \vfill
+  {\bfseries\color{HustNavy}\ReportDate\par}
+  \vspace{0.2cm}
+\end{center}
+\end{titlepage}
