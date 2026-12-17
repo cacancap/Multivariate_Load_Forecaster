@@ -20,7 +20,6 @@ from load_forecaster.tetouan.features import forecast_features, prepare_samples
 from load_forecaster.tetouan.models import predict_saved, train_zone
 
 from .package import create_submission_zip
-from .pdf_builder import build_pdf_report
 from .report import export_reports, plot_demo
 
 
@@ -170,6 +169,8 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> None:
         return
 
     if args.action == "pdf":
+        from .pdf_builder import build_pdf_report
+
         pdf_path = build_pdf_report(root)
         print(pdf_path)
         return

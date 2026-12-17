@@ -7,13 +7,11 @@ echo   Tetouan 24-Hour Load Forecasting Demo (branch: demo-full)
 echo ============================================================
 
 set "PY_EXE="
-if exist ".venv\Scripts\python.exe" (
-    set "PY_EXE=.venv\Scripts\python.exe"
-) else (
+if defined CONDA_PREFIX if exist "%CONDA_PREFIX%\python.exe" set "PY_EXE=%CONDA_PREFIX%\python.exe"
+if "%PY_EXE%"=="" if exist ".venv\Scripts\python.exe" set "PY_EXE=.venv\Scripts\python.exe"
+if "%PY_EXE%"=="" (
     where python >nul 2>&1
-    if not errorlevel 1 (
-        set "PY_EXE=python"
-    )
+    if not errorlevel 1 set "PY_EXE=python"
 )
 
 if "%PY_EXE%"=="" (
@@ -31,7 +29,18 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if not exist "data\tetouan\observations.parquet" (
+set "NEED_PREPARE=0"
+if not exist "data\tetouan\observations.parquet" set "NEED_PREPARE=1"
+if not exist "data\tetouan\samples_zone1.parquet" set "NEED_PREPARE=1"
+if not exist "data\tetouan\samples_zone2.parquet" set "NEED_PREPARE=1"
+if not exist "data\tetouan\samples_zone3.parquet" set "NEED_PREPARE=1"
+if not exist "data\tetouan\features.json" set "NEED_PREPARE=1"
+if "%NEED_PREPARE%"=="0" (
+    "%PY_EXE%" -c "import json; d=json.load(open('data/tetouan/features.json', encoding='utf-8')); assert 'all' in d" >nul 2>&1
+    if errorlevel 1 set "NEED_PREPARE=1"
+)
+
+if "%NEED_PREPARE%"=="1" (
     echo [INFO] Preparing Tetouan dataset...
     "%PY_EXE%" scripts\tetouan.py prepare
     if errorlevel 1 (
