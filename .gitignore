@@ -4,8 +4,6 @@ __pycache__/
 .dashboard_test_tmp/
 *.egg-info/
 .venv/
-data/*
-!data/tetouan_mock/
+data/
 outputs/
-.vscode/
-experiment/
+submission/

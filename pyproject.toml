@@ -14,7 +14,7 @@ test = ["pytest"]
 dashboard = ["streamlit"]
 
 [project.scripts]
-load-forecast = "load_forecaster.cli:main"
+load-forecast = "load_forecaster.tetouan.integration.pipeline:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
